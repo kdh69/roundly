@@ -2863,6 +2863,12 @@ async function fetchSuggestions(q,dd,inputId,isHome){
   // instead of overwriting the dropdown with stale results.
   const seq=(dd._seq=(dd._seq||0)+1);
   dd.innerHTML='<div class="addr-searching">Searching…</div>';dd.classList.add('open');
+  // The free address services can take 10+ seconds on a bad day — say so,
+  // rather than leaving a bare "Searching…" that looks frozen.
+  const slowTimer=setTimeout(()=>{
+    if(seq===dd._seq && /Searching/.test(dd.textContent))
+      dd.innerHTML='<div class="addr-searching">Still searching — the address service is slow right now…</div>';
+  },4000);
   try{
     // Walks the variant ladder (raw → commas → expanded abbreviations) and
     // keeps a typed house number even when only the street matches.
@@ -2892,6 +2898,8 @@ async function fetchSuggestions(q,dd,inputId,isHome){
       ? 'You’re offline — address search needs a signal.'
       : `Address search isn’t responding right now${e&&e.detail?` (${escAttr(e.detail)})`:''}.`;
     dd.innerHTML=`<div class="addr-searching">${why} You can still save — the visit keeps the address you typed, just without a map pin until it can be matched.</div>`;
+  }finally{
+    clearTimeout(slowTimer);
   }
 }
 
@@ -2913,15 +2921,24 @@ async function photonSearch(q){
   // instead of spending another request against Photon's rate limit.
   // Memory only, cleared on reload; never persisted.
   if(_photonCache.has(url)) return _photonCache.get(url);
-  let r;
-  try{
-    const opts={ headers: { 'Accept': 'application/json' } };
-    // A hung request would leave the dropdown on "Searching…" forever.
-    if(typeof AbortSignal!=='undefined' && AbortSignal.timeout) opts.signal=AbortSignal.timeout(8000);
-    r = await fetch(url, opts);
-  }catch(e){
-    throw geoErr(e && e.name==='TimeoutError' ? 'timed out' : 'could not connect');
+  // Retry dropped connections. As of Dec 2026 the public Photon server resets
+  // roughly half of all connections outright (measured: ~4 in 10 succeed) —
+  // an immediate retry usually gets through. Only network failures retry; an
+  // actual HTTP refusal (403/429/5xx) is respected below, never hammered.
+  let r, lastErr;
+  for(let attempt=0; attempt<3 && !r; attempt++){
+    if(attempt) await new Promise(res=>setTimeout(res, 250*attempt));
+    try{
+      const opts={ headers: { 'Accept': 'application/json' } };
+      // A hung request would leave the dropdown on "Searching…" forever.
+      if(typeof AbortSignal!=='undefined' && AbortSignal.timeout) opts.signal=AbortSignal.timeout(6000);
+      r = await fetch(url, opts);
+    }catch(e){
+      lastErr = (e && e.name==='TimeoutError') ? 'timed out' : 'could not connect';
+      if(!navigator.onLine) break; // genuinely offline — retrying won't help
+    }
   }
+  if(!r) throw geoErr(lastErr||'could not connect');
   // A refusal (403 blocked, 429 rate-limited, 5xx down) is NOT "no matches" —
   // throw so the caller can tell the user the service is the problem.
   if(!r.ok) throw geoErr('HTTP '+r.status);
@@ -3039,11 +3056,12 @@ async function geocodeSearch(q){
     if(census.length) return census;
     censusWhy=census.failed||'';
   }
-  // Every Photon request failed AND the backup gave nothing → the services
-  // are down/refusing, not "no such address". Throw so the UI says so.
-  if(allRs.every(rs=>rs===null)){
-    const d=(errs[0]&&errs[0].detail)||'unavailable';
-    throw geoErr('address lookup '+d+(censusWhy?', backup '+censusWhy:''));
+  // Nothing found AND a lookup failed along the way → we can't honestly say
+  // "no such address" (the failed request may well have found it). Throw so
+  // the UI reports service trouble instead of a misleading "No matches".
+  if(!photonBest.length && (errs.length || censusWhy)){
+    const d=errs.length?'address lookup '+((errs[0]&&errs[0].detail)||'unavailable'):'';
+    throw geoErr([d, censusWhy?'backup '+censusWhy:''].filter(Boolean).join(', '));
   }
   // Otherwise the best Photon set (street/POI match, typed house number kept).
   return applyUserHouseNumber(q,rankResults(photonBest,streetWord,qType));
@@ -3072,7 +3090,16 @@ function streetTypeOf(s){
 // blocked in the browser — but it supports JSONP, which loads through a
 // <script> tag and sidesteps CORS entirely. US-only; house-number accurate.
 let _censusN=0;
-function censusGeocode(q){
+// The Census service is intermittently slow (2-10s) and throws gateway errors
+// (502/504) as of Dec 2026, so: a generous timeout, and one retry when it
+// answered with an error or the connection failed (not after a timeout —
+// that would double an already-long wait).
+async function censusGeocode(q){
+  const first=await censusOnce(q);
+  if(first.length || !first.failed || first.failed==='timed out') return first;
+  return censusOnce(q);
+}
+function censusOnce(q){
   return new Promise(resolve=>{
     const cb='__roundlyCensus'+(++_censusN);
     const s=document.createElement('script');
@@ -3085,6 +3112,9 @@ function censusGeocode(q){
       resolve(val);
     };
     window[cb]=(data)=>{
+      // A 502 still arrives as JSONP, carrying {errors:[…]} instead of a
+      // result — that's an outage, not "no match".
+      if(data && data.errors && !data.result){ fail('error'); return; }
       const matches=(data && data.result && data.result.addressMatches)||[];
       finish(matches.filter(m=>m.coordinates).map(m=>({
         lat:m.coordinates.y, lon:m.coordinates.x,
@@ -3093,8 +3123,8 @@ function censusGeocode(q){
       })));
     };
     // Empty results tagged with why, so geocodeSearch can report an outage.
-    const fail=why=>{ const r=[]; r.failed=why; finish(r); };
-    const timer=setTimeout(()=>fail('timed out'),7000);
+    function fail(why){ const r=[]; r.failed=why; finish(r); }
+    const timer=setTimeout(()=>fail('timed out'),14000);
     s.onerror=()=>fail('could not connect');
     s.src='https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address='
       +encodeURIComponent(q)+'&benchmark=Public_AR_Current&format=jsonp&callback='+cb;
@@ -3102,12 +3132,14 @@ function censusGeocode(q){
   });
 }
 // Census returns ALL-CAPS addresses ("659 BOYER RD, VENETIA, PA, 15367").
-// Title-case the words but leave 2-letter state codes and numbers alone.
+// Title-case every word ("Rd", "Dr", "4th"), then restore the state code —
+// identified by POSITION (the field right before the ZIP), not by being two
+// letters, so "DR"/"ST" become "Dr"/"St" while "CT" the state stays "CT".
 function prettyCaseAddr(s){
-  return s.replace(/[A-Za-z]+/g,w=>{
-    if(w.length===2 && w===w.toUpperCase()) return w; // state code (PA, NC…)
+  return s.replace(/[A-Za-z]+/g,(w,i)=>{
+    if(i>0 && /\d$/.test(s.slice(0,i))) return w.toLowerCase(); // "4TH" → "4th"
     return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();
-  });
+  }).replace(/, ([A-Za-z]{2})(?=, \d{5}|$)/, (m,st)=>', '+st.toUpperCase());
 }
 // First distinctive word of the street name (after any house number) — used
 // to sanity-check and rank geocoder results against what the user typed.

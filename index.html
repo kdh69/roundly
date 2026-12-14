@@ -2848,7 +2848,10 @@ function setupOneAddrField(inputId,dropdownId,isHome){
     const q=inp.value.trim();
     if(q.length<4){dd.classList.remove('open');dd.innerHTML='';return;}
     clearTimeout(timer);
-    timer=setTimeout(()=>fetchSuggestions(q,dd,inputId,isHome),250);
+    // 400ms: long enough that a normal typing rhythm fires one search per
+    // pause, not one per word — the free public Photon server throttles and
+    // then blocks clients that send too many requests.
+    timer=setTimeout(()=>fetchSuggestions(q,dd,inputId,isHome),400);
   });
   document.addEventListener('click',e=>{
     if(!inp.contains(e.target)&&!dd.contains(e.target)) dd.classList.remove('open');
@@ -2882,8 +2885,13 @@ async function fetchSuggestions(q,dd,inputId,isHome){
     };
   }catch(e){
     if(seq!==dd._seq) return;
-    dd.innerHTML='<div class="addr-searching">Search unavailable — check your connection and try again</div>';
-    setTimeout(()=>dd.classList.remove('open'),2200);
+    // Say WHY instead of a generic line: "offline" and "the address service
+    // is refusing us" need different responses, and the detail (e.g. HTTP
+    // 403) is what tells us the public geocoder has blocked/throttled the app.
+    const why=!navigator.onLine
+      ? 'You’re offline — address search needs a signal.'
+      : `Address search isn’t responding right now${e&&e.detail?` (${escAttr(e.detail)})`:''}.`;
+    dd.innerHTML=`<div class="addr-searching">${why} You can still save — the visit keeps the address you typed, just without a map pin until it can be matched.</div>`;
   }
 }
 
@@ -2901,12 +2909,28 @@ async function photonSearch(q){
   const lat = homeCoords?.lat ?? 35.2271;
   const lon = homeCoords?.lng ?? -80.8431;
   const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=7&lat=${lat}&lon=${lon}`;
-  const r = await fetch(url, { headers: { 'Accept': 'application/json' } });
-  const geojson = await r.json();
+  // Same query again (re-typing, or re-geocoding on Save) → reuse the answer
+  // instead of spending another request against Photon's rate limit.
+  // Memory only, cleared on reload; never persisted.
+  if(_photonCache.has(url)) return _photonCache.get(url);
+  let r;
+  try{
+    const opts={ headers: { 'Accept': 'application/json' } };
+    // A hung request would leave the dropdown on "Searching…" forever.
+    if(typeof AbortSignal!=='undefined' && AbortSignal.timeout) opts.signal=AbortSignal.timeout(8000);
+    r = await fetch(url, opts);
+  }catch(e){
+    throw geoErr(e && e.name==='TimeoutError' ? 'timed out' : 'could not connect');
+  }
+  // A refusal (403 blocked, 429 rate-limited, 5xx down) is NOT "no matches" —
+  // throw so the caller can tell the user the service is the problem.
+  if(!r.ok) throw geoErr('HTTP '+r.status);
+  let geojson;
+  try{ geojson = await r.json(); }catch(e){ throw geoErr('bad response'); }
   const features = geojson?.features || [];
   // Normalize Photon's GeoJSON shape into the same {lat, lon, display_name}
   // shape the rest of the app already expects from the old Nominatim calls.
-  return features.map(f => {
+  const out = features.map(f => {
     const p = f.properties || {};
     const coords = f.geometry?.coordinates || [null, null]; // [lon, lat]
     const parts = [
@@ -2922,7 +2946,14 @@ async function photonSearch(q){
       isStreet: p.osm_key === 'highway'
     };
   }).filter(r => r.lat != null && r.lon != null);
+  if(_photonCache.size>=100) _photonCache.delete(_photonCache.keys().next().value);
+  _photonCache.set(url, out);
+  return out;
 }
+const _photonCache=new Map();
+// Geocoder failure carrying a short, PHI-free reason ("HTTP 403", "timed out")
+// that fetchSuggestions shows the user.
+function geoErr(detail){ const e=new Error('geocoder: '+detail); e.detail=detail; return e; }
 
 // ─── GEOCODE SEARCH LADDER ────────────────────────────────────────────────────
 // Photon is very literal: "7812 Ballantyne Commons Pkwy, Charlotte, NC"
@@ -2970,15 +3001,27 @@ async function geocodeSearch(q){
   const numOk=r=>!userNum||!r.houseNumber||String(r.houseNumber).toLowerCase()===userNum.toLowerCase();
   const good=r=>nameOk(r)&&typeOk(r);
 
-  // Fire every variant CONCURRENTLY instead of serially. Photon is ~0.7s per
-  // request, so awaiting up to 4 in a row (the old loop) meant ~3s before any
-  // result showed. Promise.all keeps the exact same selection priority — we
-  // still walk the results in variant order below — at the cost of one round
-  // trip instead of four. A failed variant resolves to [] so one bad request
-  // can't sink the batch.
-  const allRs=await Promise.all(variants.map(v=>photonSearch(v).catch(()=>[])));
+  // Two phases, each fired CONCURRENTLY (Photon is ~0.7s per request, so a
+  // serial ladder meant ~3s waits). Phase 1 sends the raw query + the most
+  // normalized variant, which between them cover nearly every hit; phase 2
+  // sends the in-between variants only when phase 1 has no exact match.
+  // Firing all 4 every time quadrupled our load on the free public Photon
+  // server, which throttles/blocks heavy clients. A failed variant becomes
+  // null (not []) so a service outage can be told apart from "no matches".
+  const errs=[];
+  const run=v=>photonSearch(v).catch(e=>{ errs.push(e); return null; });
+  const exactHit=rs=>!!rs && rs.some(r=>r.hasHouseNumber&&numOk(r)&&good(r));
+  const allRs=new Array(variants.length).fill(null);
+  const phase1=variants.length>1?[0,variants.length-1]:[0];
+  (await Promise.all(phase1.map(i=>run(variants[i])))).forEach((rs,k)=>{ allRs[phase1[k]]=rs; });
+  const phase1AllFailed=phase1.every(i=>allRs[i]===null);
+  if(!phase1AllFailed && !phase1.some(i=>exactHit(allRs[i]))){
+    const phase2=variants.map((_,i)=>i).filter(i=>!phase1.includes(i));
+    (await Promise.all(phase2.map(i=>run(variants[i])))).forEach((rs,k)=>{ allRs[phase2[k]]=rs; });
+  }
   let photonBest=[];
   for(const rs of allRs){
+    if(!rs) continue;
     if(rs.length && !photonBest.length) photonBest=rs;
     // Best possible: Photon has the user's EXACT house number on the right
     // street (not a different building on it). Use it and skip Census.
@@ -2990,9 +3033,17 @@ async function geocodeSearch(q){
   // covers both "not in OpenStreetMap at all" (e.g. 659 Boyer Rd, Venetia PA)
   // and "OSM only has the street, not the number" (Selwyn Ave → exact point).
   // It has no CORS, so censusGeocode() reaches it via JSONP.
+  let censusWhy='';
   if(hasHouseNumberQuery(q)){
     const census=await censusGeocode(q);
     if(census.length) return census;
+    censusWhy=census.failed||'';
+  }
+  // Every Photon request failed AND the backup gave nothing → the services
+  // are down/refusing, not "no such address". Throw so the UI says so.
+  if(allRs.every(rs=>rs===null)){
+    const d=(errs[0]&&errs[0].detail)||'unavailable';
+    throw geoErr('address lookup '+d+(censusWhy?', backup '+censusWhy:''));
   }
   // Otherwise the best Photon set (street/POI match, typed house number kept).
   return applyUserHouseNumber(q,rankResults(photonBest,streetWord,qType));
@@ -3041,8 +3092,10 @@ function censusGeocode(q){
         hasHouseNumber:true, isStreet:false
       })));
     };
-    const timer=setTimeout(()=>finish([]),7000);
-    s.onerror=()=>finish([]);
+    // Empty results tagged with why, so geocodeSearch can report an outage.
+    const fail=why=>{ const r=[]; r.failed=why; finish(r); };
+    const timer=setTimeout(()=>fail('timed out'),7000);
+    s.onerror=()=>fail('could not connect');
     s.src='https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address='
       +encodeURIComponent(q)+'&benchmark=Public_AR_Current&format=jsonp&callback='+cb;
     document.head.appendChild(s);

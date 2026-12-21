@@ -122,6 +122,7 @@
 [data-theme="dark"][data-accent="clay"]{--accent-light:#3A2317;}
 
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font-family:inherit}
 html,body{height:100%;font-family:'Nunito',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg-base);color:var(--text);overscroll-behavior:none;transition:background 0.2s,color 0.2s}
 /* Ambient backdrop — warm base + big soft accent "glow blobs" (the airy look
    from the reference design). #app itself never scrolls (inner .scroll-area
@@ -174,9 +175,17 @@ html,body{height:100%;font-family:'Nunito',-apple-system,BlinkMacSystemFont,'Seg
 .app-header{background:transparent;color:var(--text);padding:calc(12px + var(--safe-top)) 16px 0;flex-shrink:0;position:relative;z-index:10}
 .header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .header-title{display:flex;align-items:center;gap:9px}
-/* Once the list is scrolled, the brand row's job is done — give the pixels
-   back to the route. */
-.app-header.compact .header-title{display:none}
+/* Visits tab: brand row and date pill give way to the day being viewed. The
+   sync badge drops to its own line, so it never squeezes the date. */
+body:not(.other-tab) .header-title,body:not(.other-tab) .header-date,body.other-tab .visits-date{display:none}
+body:not(.other-tab) .header-top{flex-wrap:wrap;gap:6px}
+body:not(.other-tab) .header-right{display:contents}
+body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
+.visits-date{flex:1 1 230px;min-width:0;display:flex;align-items:center;gap:6px}
+.vd-label{flex:1;min-width:0;min-height:42px;border:none;background:none;padding:0;color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.vd-day{white-space:nowrap;font-size:19px;font-weight:800;line-height:1.15;letter-spacing:-0.01em}
+.vd-sub{font-size:12.5px;font-weight:600;color:var(--text-muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ico{width:21px;height:21px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .header-icon{width:36px;height:36px;background:var(--accent-grad);color:white;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:var(--shadow-sm)}
 .header-title h1{font-size:17px;font-weight:700}
 .header-title p{font-size:11px;color:var(--text-muted)}
@@ -187,7 +196,7 @@ html,body{height:100%;font-family:'Nunito',-apple-system,BlinkMacSystemFont,'Seg
 .sync-badge{display:none;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:5px 9px;border-radius:20px;cursor:pointer;white-space:nowrap}
 .sync-badge.pending{background:var(--amber-bg);color:var(--amber)}
 .sync-badge.off{background:var(--gray-100);color:var(--gray-600)}
-.btn-settings{background:var(--white);border:none;color:var(--text);width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-sm)}
+.btn-settings{background:var(--white);border:none;color:var(--text);width:42px;height:42px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-sm)}
 .btn-settings:active{background:var(--gray-100)}
 
 /* ===== STATS BAR ===== */
@@ -243,17 +252,6 @@ html,body{height:100%;font-family:'Nunito',-apple-system,BlinkMacSystemFont,'Seg
 .home-confirmed{font-size:11px;padding:6px 12px;color:var(--teal);background:transparent;display:none;align-items:center;gap:5px;border-bottom:none;font-weight:600}
 .home-confirmed.show{display:flex}
 
-/* ===== SORT BAR ===== */
-.sort-bar{display:flex;align-items:center;gap:6px;padding:6px 12px;border-bottom:none;background:transparent;flex-shrink:0;overflow-x:auto}
-.sort-bar::-webkit-scrollbar{display:none}
-.sort-select-wrap{position:relative;display:inline-flex;flex-shrink:0}
-.sort-select-wrap::after{content:'▾';position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--accent);pointer-events:none;font-size:11px}
-.sort-select{font-size:11px;font-weight:700;padding:7px 26px 7px 12px;border-radius:20px;border:none;background:var(--white);color:var(--accent);box-shadow:var(--shadow-sm);cursor:pointer;appearance:none;-webkit-appearance:none;white-space:nowrap}
-.sort-select:focus{outline:none;box-shadow:0 0 0 2px var(--accent-mid)}
-.sort-btn{font-size:11px;padding:6px 11px;border-radius:20px;border:none;background:var(--white);color:var(--text-muted);cursor:pointer;white-space:nowrap;font-weight:600;box-shadow:var(--shadow-sm)}
-.sort-btn.active{background:var(--accent-grad);color:white}
-.sort-btn-opt{font-size:11px;padding:6px 11px;border-radius:20px;border:none;background:var(--teal-bg);color:var(--teal);cursor:pointer;white-space:nowrap;font-weight:700;margin-left:auto;box-shadow:var(--shadow-sm)}
-
 /* ===== DATE STRIP (for day switching within Visits tab) ===== */
 .date-strip{display:flex;align-items:center;gap:8px;padding:8px 12px 6px;border-bottom:none;background:transparent;flex-shrink:0}
 .date-strip-btn{background:var(--white);border:none;width:42px;height:42px;border-radius:50%;color:var(--text-muted);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:var(--shadow-sm)}
@@ -264,67 +262,72 @@ html,body{height:100%;font-family:'Nunito',-apple-system,BlinkMacSystemFont,'Seg
 .scroll-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
 
 /* ===== VISIT CARDS ===== */
-.visit-list{padding:8px 12px calc(88px + var(--safe-bottom));display:flex;flex-direction:column;gap:10px}
+.visit-list{padding:0 12px 28px;display:flex;flex-direction:column;gap:10px}
 .empty-state{padding:48px 24px;text-align:center;color:var(--text-muted)}
 .empty-icon{font-size:48px;margin-bottom:12px}
 .empty-state p{font-size:14px;line-height:1.5}
 /* Next-stop hero — the big "where am I going now" card at the top of today */
-.next-stop-hero{background:var(--accent-grad);color:#fff;border-radius:var(--radius-lg);padding:16px 18px;box-shadow:var(--shadow-md)}
-.nsh-label{font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;opacity:0.9}
-.nsh-name{font-size:22px;font-weight:800;margin-top:2px;line-height:1.15}
-.nsh-addr{font-size:13px;opacity:0.95;margin-top:3px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-.nsh-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.nsh-chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;background:rgba(255,255,255,0.22);color:#fff;white-space:nowrap}
-.nsh-chip-todo{background:#fff;color:var(--amber)}
-.nsh-chip-confirmed{background:#fff;color:var(--blue)}
-.nsh-actions{display:flex;gap:10px;margin-top:14px}
-.nsh-btn{flex:1;min-height:52px;border:none;border-radius:var(--radius-md);font-size:15px;font-weight:800;cursor:pointer}
+.next-stop-hero{background:var(--accent-grad);color:#fff;border-radius:var(--radius-lg);padding:8px 8px 14px 16px;box-shadow:var(--shadow-md)}
+.nsh-head{display:flex;align-items:center;gap:6px;min-height:40px;font-size:14.5px;font-weight:800}
+.nsh-when{flex:1;min-width:0}
+.nsh-ok{display:flex;align-items:center;gap:4px}
+.nsh-ok .ico{width:17px;height:17px;stroke-width:2.8}
+.nsh-pill{border:none;min-height:36px;padding:0 14px;border-radius:18px;background:rgba(0,0,0,0.2);color:#fff;font-size:13.5px;font-weight:800;cursor:pointer}
+.nsh-more{width:40px;height:40px;border:none;background:none;color:#fff;font-size:20px;font-weight:800;line-height:1;cursor:pointer}
+.nsh-body{padding-right:8px;cursor:pointer}
+.nsh-name{font-size:25px;font-weight:800;line-height:1.12;letter-spacing:-0.01em;overflow-wrap:anywhere}
+.nsh-addr{font-size:15px;font-weight:600;margin-top:3px}
+.nsh-meta{font-size:13.5px;font-weight:600;margin-top:3px}
+.nsh-note{display:flex;gap:8px;margin:9px 8px 0 0;padding:7px 11px;border-radius:12px;background:rgba(0,0,0,0.18);font-size:14.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.nsh-note .ico{width:18px;height:18px;margin-top:1px}
+.nsh-actions{display:flex;gap:9px;margin:11px 8px 0 0}
+.nsh-btn{flex:1;min-height:52px;border:none;border-radius:var(--radius-md);background:rgba(0,0,0,0.2);color:#fff;font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
 .nsh-btn:active{transform:scale(0.98)}
 .nsh-nav{background:#fff;color:var(--accent)}
-.nsh-done{background:rgba(255,255,255,0.18);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.6)}
+.nsh-text{flex:0 0 54px}
 .route-complete{background:var(--green-bg);color:var(--green);border-radius:var(--radius-lg);padding:14px 16px;font-size:14px;font-weight:800;text-align:center;box-shadow:var(--shadow-sm)}
-.visit-card{background:var(--white);border:none;border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-sm);transition:transform 0.1s}
-.visit-card:active{transform:scale(0.995)}
-.visit-card.status-done{border-left:4px solid var(--teal)}
-.visit-card.status-skipped{border-left:4px solid var(--gray-400);opacity:0.7}
-.visit-card.status-pending{border-left:4px solid var(--amber)}
-.visit-card.status-confirmed{border-left:4px solid var(--blue)}
-.card-top{display:flex;align-items:flex-start;gap:10px;padding:10px 12px 8px}
-.visit-num-bubble{width:27px;height:27px;border-radius:9px;background:var(--accent-grad);color:#fff;font-size:12.5px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;font-variant-numeric:tabular-nums}
-.visit-card.status-done .visit-num-bubble{background:var(--teal);color:#fff}
-.visit-card.status-confirmed .visit-num-bubble{background:var(--blue);color:#fff}
-.visit-card.status-skipped .visit-num-bubble{background:var(--gray-400);color:#fff}
-.card-info{flex:1;min-width:0}
-.card-name{font-size:15px;font-weight:600;color:var(--text);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card-addr{font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:5px}
-.card-tags{display:flex;flex-wrap:wrap;gap:4px}
-.tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;white-space:nowrap}
-.tag-visit{background:var(--accent-light);color:var(--accent)}
-.tag-type{background:var(--amber-bg);color:var(--amber)}
-.tag-time{background:var(--gray-100);color:var(--gray-800)}
-.tag-dur{background:var(--gray-100);color:var(--gray-800)}
-.tag-miles{background:var(--teal-bg);color:var(--teal)}
-.tag-pay{background:var(--green-bg);color:var(--green)}
-.tag-todo{background:var(--amber-bg);color:var(--amber)}
-.tag-confirmed{background:var(--blue-bg);color:var(--blue)}
+/* Section title with the day's tools beside it */
+.list-tools{display:flex;align-items:center;gap:7px;padding:2px 2px 0}
+.list-title{flex:1;min-width:0;padding-left:4px;font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tool-btn{min-height:40px;padding:0 13px;border:none;border-radius:20px;background:var(--white);color:var(--accent);font-size:13.5px;font-weight:800;box-shadow:var(--shadow-sm);cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tool-btn .ico{width:18px;height:18px}
+.tool-btn.icon-only{padding:0;width:40px;justify-content:center}
+/* Visits as rows in one card: tap = all actions, arrow = navigate, swipe = done/skip */
+.visit-rows{background:var(--white);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);overflow:hidden}
+.visit-row{display:flex;align-items:center;gap:10px;min-height:58px;padding:7px 6px 7px 14px;background:var(--white);cursor:pointer}
+.visit-row+.visit-row{border-top:1px solid var(--gray-100)}
+.vr-time{flex:0 0 46px;font-size:16px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.vr-time small{display:block;font-size:11.5px;font-weight:700;color:var(--text-muted)}
+.vr-info{flex:1;min-width:0}
+.vr-line{display:flex;align-items:baseline;gap:7px;min-width:0;white-space:nowrap}
+.vr-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:16px;font-weight:800}
+.vr-cat{flex:0 100 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:600;color:var(--text-muted)}
+.vr-ok{align-self:center;display:flex;color:var(--blue)}
+.vr-ok .ico{width:16px;height:16px;stroke-width:3}
+.vr-line2{display:flex;font-size:13px;font-weight:600;color:var(--text-muted);white-space:nowrap}
+.vr-addr{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.vr-facts{flex:none;white-space:pre}
+.vr-todo{color:var(--amber);font-weight:800}
+.vr-note,.vr-late{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vr-note{color:var(--text-muted);font-style:italic}
+.vr-late{color:var(--amber);font-weight:800}
+.vr-nav{flex:0 0 44px;width:44px;height:44px;border:none;background:none;color:var(--accent);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.visit-row.status-done .vr-name,.visit-row.status-skipped .vr-name{font-weight:700;color:var(--text-muted)}
+.visit-row.status-skipped .vr-name{text-decoration:line-through}
+.fold-btn{width:100%;min-height:50px;padding:0 14px;border:none;background:none;color:var(--text);display:flex;align-items:center;gap:9px;font-size:14.5px;cursor:pointer;text-align:left}
+.fold-btn .ico{color:var(--teal)}
+.fold-count{font-weight:800;color:var(--teal);white-space:nowrap}
+.fold-names{flex:1;min-width:0;color:var(--text-muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold-btn .fold-chev{color:var(--text-muted);transition:transform .15s}
+.fold-btn[aria-expanded="true"] .fold-chev{transform:rotate(180deg)}
+.fold-btn+.visit-row{border-top:1px solid var(--gray-100)}
+[data-theme="dark"] .vr-nav,[data-theme="dark"] .tool-btn,[data-theme="dark"] .date-strip-label,[data-theme="dark"] .date-strip-today,[data-theme="dark"] .labs-locate,[data-theme="dark"] .bottom-nav-btn.active{color:color-mix(in srgb,var(--accent-mid) 60%,#fff)}
+[data-theme="dark"] .fold-count,[data-theme="dark"] .fold-btn .ico{color:#4FC7A9}
+[data-theme="dark"] .vr-todo,[data-theme="dark"] .vr-late{color:#F5B563}
+[data-theme="dark"] .vr-ok{color:#8DB4FF}
 .details-nudge{background:var(--amber-bg);color:var(--amber);border-radius:var(--radius-md);padding:10px 14px;font-size:13px;font-weight:800;text-align:center;cursor:pointer;box-shadow:var(--shadow-sm)}
 .details-nudge:active{filter:brightness(0.97)}
 .miles-saved-banner{background:var(--green-bg);color:var(--green);border-radius:var(--radius-md);padding:10px 14px;font-size:13px;font-weight:800;text-align:center;box-shadow:var(--shadow-sm)}
-.btn-confirm-act{color:var(--blue)}
-.card-pts-badge{flex-shrink:0}
-.pts-circle{width:40px;height:40px;border-radius:50%;background:var(--purple-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(108,52,131,0.18),0 1px 3px rgba(0,0,0,0.08)}
-.pts-num{font-size:14px;font-weight:700;color:var(--purple);line-height:1}
-.pts-word{font-size:8px;color:var(--purple);opacity:0.85}
-.card-notes{padding:0 12px 8px 48px;font-size:12px;color:var(--text-muted);font-style:italic}
-.card-actions{display:flex;border-top:1px solid var(--gray-100);background:var(--gray-50)}
-.card-action-btn{flex:1;min-height:44px;padding:11px 2px;font-size:12px;font-weight:700;border:none;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-muted);border-right:1px solid var(--gray-200)}
-.card-action-btn:last-child{border-right:none}
-.card-action-btn:active{background:var(--gray-100)}
-.card-action-btn.btn-done-act{color:var(--teal)}
-.card-action-btn.btn-nav-act{color:var(--accent-mid)}
-.card-action-btn.btn-del-act{color:var(--red)}
-.act-icon{font-size:14px}
-
 /* ===== AUTOCOMPLETE ===== */
 .addr-wrap{position:relative}
 .addr-dropdown{position:absolute;top:100%;left:0;right:0;background:var(--white);border:none;border-radius:0 0 var(--radius-md) var(--radius-md);z-index:9999;max-height:240px;overflow-y:auto;display:none;box-shadow:var(--shadow-md)}
@@ -437,15 +440,6 @@ html,body{height:100%;font-family:'Nunito',-apple-system,BlinkMacSystemFont,'Seg
    On phones (<481px) the FABs anchor to the screen edges; the calc() values
    that center them against the 480px app column only apply at >=481px —
    using the calc() at all widths pushed the + button off-screen on phones. */
-.fab{position:fixed;bottom:calc(64px + var(--safe-bottom));right:16px;width:52px;height:52px;border-radius:50%;background:var(--accent-grad);color:white;border:none;font-size:26px;cursor:pointer;box-shadow:0 4px 10px rgba(93,64,42,0.22),0 8px 24px rgba(93,64,42,0.22);display:flex;align-items:center;justify-content:center;z-index:100;transition:transform 0.1s}
-.fab:active{transform:scale(0.93)}
-.fab-extra{position:fixed;bottom:calc(64px + var(--safe-bottom));left:16px;width:52px;height:52px;border-radius:50%;background:var(--purple);color:white;border:none;font-size:22px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.22),0 6px 18px rgba(0,0,0,0.26);display:flex;align-items:center;justify-content:center;z-index:100;transition:transform 0.1s}
-.fab-extra:active{transform:scale(0.93)}
-.fab-quick{position:fixed;bottom:calc(64px + var(--safe-bottom));right:80px;width:52px;height:52px;border-radius:50%;background:var(--white);color:var(--accent);border:none;font-size:24px;cursor:pointer;box-shadow:var(--shadow-md);display:flex;align-items:center;justify-content:center;z-index:100;transition:transform 0.1s}
-.fab-quick:active{transform:scale(0.93)}
-/* The add-related FABs belong to the Visits list only — hide them elsewhere so
-   they don't float over the calendar/points/summary/map content. */
-body.hide-fabs .fab,body.hide-fabs .fab-quick,body.hide-fabs .fab-extra{display:none}
 /* Quick-add mode: hide the optional fields, show the expander to full add */
 #add-panel.quick .qopt{display:none!important}
 .quick-expand-link{display:none;width:100%;padding:10px;border:none;background:none;color:var(--accent-mid);font-size:13px;font-weight:700;cursor:pointer;margin-bottom:2px}
@@ -457,6 +451,19 @@ body.hide-fabs .fab,body.hide-fabs .fab-quick,body.hide-fabs .fab-extra{display:
 .bottom-nav-btn .nav-icon{font-size:18px;padding:4px 14px;border-radius:12px;transition:background 0.15s;display:flex;align-items:center;justify-content:center}
 .bottom-nav-btn .nav-icon svg{width:22px;height:22px;display:block;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .bottom-nav-btn.active{color:var(--accent)}
+.nav-add{flex:0 0 48px;width:48px;height:48px;align-self:center;margin:4px 2px;border:none;border-radius:50%;background:var(--accent-grad);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow-md)}
+.nav-add .ico{width:26px;height:26px;stroke-width:2.6}
+.nav-add:active{transform:scale(0.93)}
+.bottom-nav-btn{min-width:0}
+/* Smallest phones (320px) */
+@media(max-width:360px){
+  .bottom-nav-btn{font-size:8.5px}
+  .bottom-nav-btn .nav-icon{padding:4px 7px}
+  .vd-day{font-size:17px}
+  .nsh-btn{font-size:14.5px;gap:5px}
+  .nsh-when{font-size:13.5px}
+  .tool-btn{padding:0 10px;font-size:12.5px}
+}
 .bottom-nav-btn.active .nav-icon{background:var(--accent-light)}
 
 /* Rounded, app-matching Leaflet zoom control (was raw boxy default) */
@@ -472,6 +479,7 @@ body.hide-fabs .fab,body.hide-fabs .fab-quick,body.hide-fabs .fab-extra{display:
 /* ===== MAP ===== */
 #leaflet-map{flex:1;z-index:1;min-height:0}
 .leaflet-container{height:100%;width:100%}
+.dark-tiles .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.88) saturate(.6)}
 .map-controls{padding:10px 12px;display:flex;gap:8px;border-top:none;background:transparent;flex-shrink:0;flex-wrap:wrap}
 .map-ctrl-btn{flex:1;min-width:120px;padding:10px 8px;border-radius:var(--radius-md);border:none;background:var(--white);color:var(--text-muted);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:var(--shadow-sm)}
 .map-ctrl-btn.primary{background:var(--accent-grad);color:white}
@@ -656,7 +664,7 @@ body.hide-fabs .fab,body.hide-fabs .fab-quick,body.hide-fabs .fab-extra{display:
 [data-theme="dark"] .toast{background:#3A4250;color:#fff}
 .qt-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:900;display:flex;align-items:flex-end;justify-content:center;animation:qtfade 0.15s ease}
 @keyframes qtfade{from{opacity:0}to{opacity:1}}
-.qt-sheet{background:var(--white);width:100%;max-width:480px;border-radius:var(--radius-xl) var(--radius-xl) 0 0;padding:8px 12px calc(14px + var(--safe-bottom));box-shadow:var(--shadow-lg)}
+.qt-sheet{background:var(--white);width:100%;max-width:480px;max-height:94dvh;overflow-y:auto;border-radius:var(--radius-xl) var(--radius-xl) 0 0;padding:8px 12px calc(14px + var(--safe-bottom));box-shadow:var(--shadow-lg)}
 .qt-head{text-align:center;padding:12px 8px 6px}
 .qt-name{font-size:16px;font-weight:800;color:var(--text)}
 .qt-phone{font-size:13px;color:var(--text-muted);margin-top:2px}
@@ -664,7 +672,6 @@ body.hide-fabs .fab,body.hide-fabs .fab-quick,body.hide-fabs .fab-extra{display:
 .qt-item:active{filter:brightness(0.96)}
 .qt-call{background:var(--teal-bg);color:var(--teal)}
 .qt-cancel{background:transparent;color:var(--text-muted);font-weight:600}
-.tag-eta{background:var(--blue-bg);color:var(--blue)}
 .pd-hist{background:var(--gray-50);border-radius:var(--radius-md);padding:4px 12px;margin-bottom:4px}
 .pd-hist-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:6px 0;border-bottom:1px solid var(--gray-100);color:var(--text)}
 .pd-hist-row:last-child{border-bottom:none}
@@ -672,14 +679,12 @@ body.hide-fabs .fab,body.hide-fabs .fab-quick,body.hide-fabs .fab-extra{display:
 .pd-hist-st.st-done{background:var(--teal-bg);color:var(--teal)}
 .pd-hist-st.st-confirmed{background:var(--blue-bg);color:var(--blue)}
 .pd-hist-st.st-skipped{background:var(--gray-100);color:var(--gray-600)}
-.day-projection{font-size:12px;font-weight:600;color:var(--text-muted);padding:4px 14px 8px;text-align:center}
 .dm-arrive{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--teal-bg);color:var(--teal);font-weight:700;font-size:14px;border-radius:var(--radius-md);padding:10px;margin-top:10px}
 .dm-arrive-btn{border:none;background:var(--teal);color:white;font-weight:700;font-size:13px;padding:8px 14px;border-radius:20px;cursor:pointer}
 .qt-custom-row{display:flex;gap:8px;margin-top:8px}
 .qt-custom-row .form-input{flex:1}
 .qt-send{border:none;background:var(--accent-grad);color:white;font-weight:700;font-size:14px;padding:0 18px;border-radius:var(--radius-md);cursor:pointer}
 .quick-toggle{border:none;background:var(--accent-light);color:var(--accent);font-size:12px;font-weight:700;padding:8px 12px;border-radius:20px;cursor:pointer;margin-left:auto;margin-right:8px}
-.nsh-text{flex:0 0 auto;padding:0 16px;background:rgba(255,255,255,0.18);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.6)}
 /* ===== PATIENT REFERENCE SHEET (doctors + notes) ===== */
 .pd-sheet{max-height:88vh;overflow-y:auto}
 .card-action-btn.btn-ref-act{color:var(--teal)}
@@ -706,7 +711,6 @@ body.hide-fabs .fab,body.hide-fabs .fab-quick,body.hide-fabs .fab-extra{display:
 .pd-notes{width:100%;min-height:110px;resize:vertical;border:1.5px solid var(--gray-200);border-radius:var(--radius-md);padding:11px 12px;font-size:15px;font-family:inherit;color:var(--text);background:var(--white);margin-top:2px;line-height:1.4}
 .pd-notes:focus{outline:none;border-color:var(--accent-mid)}
 /* ===== DRIVE MODE ===== */
-.sort-btn-drive{font-size:11px;padding:6px 11px;border-radius:20px;border:none;background:var(--accent-grad);color:#fff;cursor:pointer;white-space:nowrap;font-weight:800;box-shadow:var(--shadow-sm)}
 .drive-mode{position:fixed;inset:0;z-index:800;background:var(--accent-grad);color:#fff;display:none;flex-direction:column;padding:calc(10px + var(--safe-top)) 16px calc(16px + var(--safe-bottom))}
 .drive-mode.open{display:flex}
 .dm-top{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
@@ -742,9 +746,6 @@ body.hide-fabs .fab,body.hide-fabs .fab-quick,body.hide-fabs .fab-extra{display:
 
 @media(min-width:481px){
   #app{box-shadow:0 0 60px rgba(93,64,42,0.12)}
-  .fab{right:calc(50% - 226px)}
-  .fab-quick{right:calc(50% - 162px)}
-  .fab-extra{left:calc(50% - 226px)}
 }
 </style>
 </head>
@@ -801,6 +802,13 @@ body.hide-fabs .fab,body.hide-fabs .fab-quick,body.hide-fabs .fab-extra{display:
   <!-- HEADER -->
   <div class="app-header">
     <div class="header-top">
+      <!-- Visits tab: the day being viewed takes the brand row's place -->
+      <div class="visits-date">
+        <button class="date-strip-btn" onclick="shiftListDate(-1)" aria-label="Previous day">‹</button>
+        <button class="vd-label" onclick="switchView('calendar')" title="Open the calendar"><span class="vd-day" id="date-strip-label">Today</span><span class="vd-sub" id="date-strip-sub"></span></button>
+        <button class="date-strip-btn" onclick="shiftListDate(1)" aria-label="Next day">›</button>
+        <button class="date-strip-today" id="date-strip-today-btn" onclick="goToToday()" style="display:none">Today</button>
+      </div>
       <div class="header-title">
         <div class="header-icon">🔄</div>
         <div><h1>Roundly</h1><p>Clinician Route &amp; Visit Tracker</p></div>
@@ -808,7 +816,7 @@ body.hide-fabs .fab,body.hide-fabs .fab-quick,body.hide-fabs .fab-extra{display:
       <div class="header-right">
         <div class="sync-badge" id="sync-badge" onclick="flushOutbox()" title="Sync status — tap to sync now" role="button"></div>
         <div class="header-date" id="today-date" onclick="goToToday();switchView('list')" title="Jump to today" role="button"></div>
-        <button class="btn-settings" onclick="openSettings()" title="Settings" aria-label="Settings">⚙️</button>
+        <button class="btn-settings" onclick="openSettings()" title="Settings" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
       </div>
     </div>
     <div class="summary-card">
@@ -829,25 +837,6 @@ body.hide-fabs .fab,body.hide-fabs .fab-quick,body.hide-fabs .fab-extra{display:
 
   <!-- VIEW: LIST -->
   <div id="view-list" class="visible">
-    <div class="date-strip">
-      <button class="date-strip-btn" onclick="shiftListDate(-1)" aria-label="Previous day">‹</button>
-      <div class="date-strip-label" id="date-strip-label" onclick="switchView('calendar')">Today</div>
-      <button class="date-strip-btn" onclick="shiftListDate(1)" aria-label="Next day">›</button>
-      <button class="date-strip-today" id="date-strip-today-btn" onclick="goToToday()" style="display:none">Today</button>
-    </div>
-
-    <div class="sort-bar">
-      <span class="sort-select-wrap">
-        <select class="sort-select" id="sort-select" onchange="setSort(this.value)" aria-label="Sort visits">
-          <option value="time">⏰ By time</option>
-          <option value="num"># By route order</option>
-          <option value="status">✓ By status</option>
-        </select>
-      </span>
-      <button class="sort-btn num-dir-btn" onclick="toggleVisitNumDir()">🕐 Earliest</button>
-      <button class="sort-btn-opt" onclick="optimizeRoute()">⚡ Optimize</button>
-      <button class="sort-btn-drive" onclick="enterDriveMode()">🚗 Drive</button>
-    </div>
     <div class="scroll-area">
       <div class="visit-list" id="visit-list-container"></div>
     </div>
@@ -949,18 +938,12 @@ body.hide-fabs .fab,body.hide-fabs .fab-quick,body.hide-fabs .fab-extra{display:
     <button class="bottom-nav-btn active" id="nav-list" onclick="switchView('list')"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M9 11h6M9 15h4"/></svg></span>Visits</button>
     <button class="bottom-nav-btn" id="nav-calendar" onclick="switchView('calendar')"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>Calendar</button>
     <button class="bottom-nav-btn" id="nav-map" onclick="switchView('map')"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3-6 3z"/><path d="M9 7v13M15 4v13"/></svg></span>Map</button>
+    <button class="nav-add" onclick="openQuickAddPanel()" aria-label="Add a visit"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="bottom-nav-btn" id="nav-labs" onclick="switchView('labs')"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.5L4.8 18.2A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.8L14 9.5V3"/><path d="M7.4 15h9.2"/></svg></span>Labs</button>
     <button class="bottom-nav-btn" id="nav-points" onclick="switchView('points')"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.3l6.5-.9z"/></svg></span>Points</button>
     <button class="bottom-nav-btn" id="nav-summary" onclick="switchView('summary')"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l3-3 3 3 5-6"/></svg></span>Summary</button>
   </div>
 </div>
-
-<!-- FABs -->
-<button class="fab-quick" onclick="openQuickAddPanel()" aria-label="Quick add visit" title="Quick add — name &amp; address only, fill in the rest later">⚡</button>
-<button class="fab" onclick="openAddPanel()" aria-label="Add patient visit">+</button>
-<!-- extra-points entry lives in the Points view now — a low-frequency action
-     shouldn't hold a permanent thumb-zone FAB slot -->
-
 
 <!-- OVERLAY -->
 <div class="overlay" id="overlay" onclick="closeAllPanels()"></div>
@@ -1467,11 +1450,9 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {global:{fetch
 // ─── TILE CONFIG ──────────────────────────────────────────────────────────────
 const TILES = {
   satellite:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',attr:'Tiles &copy; Esri'},
-  street:{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',attr:'&copy; OpenStreetMap contributors',
-          // Dark basemap used for the street layer while the app is in dark
-          // mode, so the map doesn't blast white in a dark UI.
-          darkUrl:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-          darkAttr:'&copy; OpenStreetMap contributors &copy; CARTO'},
+  // Dark mode darkens these same tiles with a CSS filter (.dark-tiles) — no
+  // second map provider, no API key.
+  street:{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',attr:'&copy; OpenStreetMap contributors'},
   hybrid:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',attr:'Tiles &copy; Esri',labels:'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'}
 };
 function isDarkTheme(){return document.documentElement.getAttribute('data-theme')==='dark'}
@@ -1532,11 +1513,6 @@ function setupStaticUI(){
   setupAddrAutocomplete();
   setupNameAutocomplete();
   setupEventDelegation();
-  // Collapse the header brand row once the visit list is scrolled.
-  const listScroll=document.querySelector('#view-list .scroll-area');
-  if(listScroll) listScroll.addEventListener('scroll',()=>{
-    document.querySelector('.app-header').classList.toggle('compact',listScroll.scrollTop>30);
-  },{passive:true});
   setupLockKeypad();
   updateDateStripLabel();
 }
@@ -1601,13 +1577,13 @@ async function onSignedIn(user){
 function setupEventDelegation(){
   const listEl=document.getElementById('visit-list-container');
   listEl.addEventListener('click', handleListClick);
-  // Swipe gestures on visit cards: right = Done (toggle), left = Skip with an
+  // Swipe gestures on visit rows: right = Done (toggle), left = Skip with an
   // Undo toast. Vertical movement wins (scrolling), and the button row is
   // excluded so taps there never start a drag.
   let sw=null;
   listEl.addEventListener('touchstart',e=>{
-    const card=e.target.closest('.visit-card');
-    if(!card||e.target.closest('.card-actions')){sw=null;return;}
+    const card=e.target.closest('.visit-row');
+    if(!card||e.target.closest('.vr-nav')){sw=null;return;}
     sw={card,x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY,dx:0,active:false};
   },{passive:true});
   listEl.addEventListener('touchmove',e=>{
@@ -1653,7 +1629,12 @@ function handleListClick(e){
   const btn = e.target.closest('[data-action]');
   if(!btn) return;
   const action = btn.getAttribute('data-action');
-  if(action==='rollover'){ rolloverYesterday(); return; } // no visit id on this one
+  // These act on the day, not on one visit, so they carry no id
+  if(action==='rollover'){ rolloverYesterday(); return; }
+  if(action==='optimize'){ optimizeRoute(); return; }
+  if(action==='drive'){ enterDriveMode(); return; }
+  if(action==='sort'){ openSortMenu(); return; }
+  if(action==='fold'){ foldToggled=foldToggled===listSelectedDate?null:listSelectedDate; renderList(); return; }
   const id = parseInt(btn.getAttribute('data-id'));
   if(!id) return;
   if(action==='done') markDone(id);
@@ -1666,21 +1647,24 @@ function handleListClick(e){
   else if(action==='delete') deleteVisit(id);
   else if(action==='more') openVisitMenu(id);
 }
-// "⋯" overflow sheet — the card row keeps only the frequent actions (Confirm/
-// Done/Text/Navigate); Skip, Doctors & notes, Edit, and Delete live here so
-// eight sub-44px buttons don't fight for a 390px row (and Delete is no
-// longer one stray tap away from Edit).
+// Everything you can do to one visit. Rows and the next-stop card stay short;
+// the full set of actions lives here, one tap away.
 function closeVisitMenu(){const el=document.getElementById('vm-backdrop');if(el)el.remove();}
 function openVisitMenu(id){
   const v=visits.find(x=>x.id===id); if(!v) return;
   closeVisitMenu();
+  const open=v.status==='pending'||v.status==='confirmed';
   const wrap=document.createElement('div');
   wrap.id='vm-backdrop';wrap.className='qt-backdrop';
   wrap.innerHTML=`<div class="qt-sheet" role="dialog" aria-label="${escAttr(v.name)} actions">
     <div class="qt-head"><div class="qt-name">${escAttr(v.name)}</div><div class="qt-phone">${escAttr(v.addr)}</div></div>
+    <button class="qt-item" data-vm="done">${v.status==='done'?'↩️ Not done yet':'✅ Mark done'}</button>
+    ${open?`<button class="qt-item" data-vm="confirm">${v.status==='confirmed'?'↩️ Remove confirmation':'👍 Mark confirmed'}</button>`:''}
+    ${v.phone?`<button class="qt-item" data-vm="text">💬 Text or call</button>`:''}
+    <button class="qt-item" data-vm="edit">✏️ Edit visit</button>
+    <button class="qt-item" data-vm="nav">🧭 Navigate</button>
     <button class="qt-item" data-vm="patient">🩺 Doctors &amp; notes</button>
     <button class="qt-item" data-vm="skip">${v.status==='skipped'?'↩️ Unskip':'⏭ Skip this visit'}</button>
-    <button class="qt-item" data-vm="edit">✏️ Edit visit</button>
     <button class="qt-item" data-vm="delete" style="color:var(--red)">🗑 Delete visit</button>
     <button class="qt-item qt-cancel" data-vm="cancel">Cancel</button>
   </div>`;
@@ -1690,7 +1674,11 @@ function openVisitMenu(id){
     if(!b){ if(e.target===wrap) closeVisitMenu(); return; }
     const k=b.getAttribute('data-vm');
     closeVisitMenu();
-    if(k==='patient') openPatientSheet(v.name);
+    if(k==='done') markDone(id);
+    else if(k==='confirm') markConfirmed(id);
+    else if(k==='text') openQuickText(id);
+    else if(k==='nav') navTo(id);
+    else if(k==='patient') openPatientSheet(v.name);
     else if(k==='skip') markSkip(id);
     else if(k==='edit') openEditPanel(id);
     else if(k==='delete') deleteVisit(id);
@@ -2022,7 +2010,7 @@ function applyTheme(){
   document.getElementById('theme-btn-'+themeMode)?.classList.add('active');
   if(leafletMap){
     setTimeout(()=>leafletMap.invalidateSize(),100);
-    // Street layer has a dark-mode variant — swap tiles to match the theme
+    // Street tiles are darkened in dark mode — re-apply to match the theme
     if(currentLayer==='street') setLayerOnMap('street');
   }
   if(labsMap&&currentLayer==='street') labsSetTiles();
@@ -4164,9 +4152,28 @@ async function deleteExtraPoint(id){
 // ─── SORT + DATE NAVIGATION FOR VISITS TAB ────────────────────────────────────
 function setSort(mode){
   sortMode=mode;
-  const sel=document.getElementById('sort-select');
-  if(sel && sel.value!==mode) sel.value=mode;
   renderAll();
+}
+function openSortMenu(){
+  closeVisitMenu();
+  const wrap=document.createElement('div');
+  wrap.id='vm-backdrop';wrap.className='qt-backdrop';
+  const item=(k,l)=>`<button class="qt-item" data-sort="${k}">${sortMode===k?'✓ ':''}${l}</button>`;
+  wrap.innerHTML=`<div class="qt-sheet" role="dialog" aria-label="Sort visits">
+    <div class="qt-head"><div class="qt-name">Sort visits</div></div>
+    ${item('time','By time')}${item('num','By route order')}${item('status','By status')}
+    <button class="qt-item" data-sort="dir">${visitNumDir==='asc'?'Latest first':'Earliest first'}</button>
+    <button class="qt-item qt-cancel" data-sort="cancel">Cancel</button>
+  </div>`;
+  document.body.appendChild(wrap);
+  wrap.addEventListener('click',e=>{
+    const b=e.target.closest('[data-sort]');
+    if(!b&&e.target!==wrap) return;
+    closeVisitMenu();
+    const k=b?b.getAttribute('data-sort'):'cancel';
+    if(k==='dir') toggleVisitNumDir();
+    else if(k!=='cancel') setSort(k);
+  });
 }
 function getSorted(){
   const v=[...visits.filter(x=>x.date===listSelectedDate)];
@@ -4225,11 +4232,28 @@ function wxIcon(c){
   if(c>=95)return '⛈'; if((c>=71&&c<=77)||c===85||c===86)return '❄️';
   if(c>=51)return '🌧'; if(c>=45)return '🌫'; if(c>=2)return '⛅'; return '☀️';
 }
+// Line under the date on Visits: what's left, when you're home, the weather.
+let dayWx=null; // forecast for listSelectedDate, once it has loaded
+function renderDaySub(){
+  const day=drivingVisits(listSelectedDate), left=day.filter(v=>v.status!=='done').length;
+  const {finish}=computeEtas(listSelectedDate);
+  const parts=[];
+  if(!day.length) parts.push('No visits');
+  else if(!left) parts.push('All done');
+  else if(listSelectedDate===todayStr()) parts.push(`${left} to go`,`home ~${fmtClock(finish)}`);
+  else parts.push(`${day.length} visit${day.length>1?'s':''}`);
+  if(dayWx){
+    const rain=parts.length<2&&dayWx.precip!=null&&dayWx.precip>=25?` ${dayWx.precip}%💧`:''; // only where it fits
+    parts.push(`${wxIcon(dayWx.code)} ${dayWx.hi}°${rain}`);
+  }
+  document.getElementById('date-strip-sub').textContent=parts.join(' · ');
+}
 function updateDateStripLabel(){
   const isToday=listSelectedDate===todayStr();
   const d=new Date(listSelectedDate+'T12:00:00');
   const label=isToday?'Today — '+d.toLocaleDateString('en-US',{month:'short',day:'numeric'}):d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
-  document.getElementById('date-strip-label').textContent=label;
+  document.getElementById('date-strip-label').textContent=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  dayWx=null;renderDaySub();
   document.getElementById('date-strip-today-btn').style.display=isToday?'none':'inline-block';
   // The Map view has its own copy of the date strip — keep it in sync
   document.getElementById('map-date-label').textContent=label;
@@ -4241,7 +4265,7 @@ function updateDateStripLabel(){
     fetchWeather(wds).then(w=>{
       if(!w||listSelectedDate!==wds) return; // stale response or fetch failed
       const wx=` · ${wxIcon(w.code)} ${w.hi}°${w.precip!=null&&w.precip>=25?` ${w.precip}%💧`:''}`;
-      document.getElementById('date-strip-label').textContent=label+wx;
+      dayWx=w;renderDaySub();
       document.getElementById('map-date-label').textContent=label+wx;
     });
   }
@@ -4403,8 +4427,7 @@ function switchView(view){
     document.getElementById('view-'+v).classList.toggle('visible',v===view);
     document.getElementById('nav-'+v).classList.toggle('active',v===view);
   });
-  // Add/quick/extra FABs are Visits-only, so they don't cover other tabs.
-  document.body.classList.toggle('hide-fabs', view!=='list');
+  document.body.classList.toggle('other-tab', view!=='list'); // header shows the date row on Visits only
   if(view==='map'){mapNeedsFit=true;setTimeout(initOrRefreshMap,80);}
   if(view==='summary')renderSummary();
   if(view==='points')renderPoints();
@@ -4528,8 +4551,8 @@ function setLayerOnMap(name){
   if(tileLayer){leafletMap.removeLayer(tileLayer);tileLayer=null;}
   if(labelLayer){leafletMap.removeLayer(labelLayer);labelLayer=null;}
   const cfg=TILES[name];
-  const useDark=name==='street'&&cfg.darkUrl&&isDarkTheme();
-  tileLayer=L.tileLayer(useDark?cfg.darkUrl:cfg.url,{attribution:useDark?cfg.darkAttr:cfg.attr,maxZoom:19}).addTo(leafletMap);
+  leafletMap.getContainer().classList.toggle('dark-tiles',name==='street'&&isDarkTheme());
+  tileLayer=L.tileLayer(cfg.url,{attribution:cfg.attr,maxZoom:19}).addTo(leafletMap);
   if(name==='hybrid'&&cfg.labels)
     labelLayer=L.tileLayer(cfg.labels,{attribution:'',maxZoom:19,opacity:0.85}).addTo(leafletMap);
 }
@@ -4672,8 +4695,8 @@ function labsSetTiles(){
   if(labsTile){labsMap.removeLayer(labsTile);labsTile=null;}
   if(labsLabel){labsMap.removeLayer(labsLabel);labsLabel=null;}
   const cfg=TILES[currentLayer]||TILES.street;
-  const useDark=currentLayer==='street'&&cfg.darkUrl&&isDarkTheme();
-  labsTile=L.tileLayer(useDark?cfg.darkUrl:cfg.url,{attribution:useDark?cfg.darkAttr:cfg.attr,maxZoom:19}).addTo(labsMap);
+  labsMap.getContainer().classList.toggle('dark-tiles',currentLayer==='street'&&isDarkTheme());
+  labsTile=L.tileLayer(cfg.url,{attribution:cfg.attr,maxZoom:19}).addTo(labsMap);
   if(currentLayer==='hybrid'&&cfg.labels)
     labsLabel=L.tileLayer(cfg.labels,{attribution:'',maxZoom:19,opacity:0.85}).addTo(labsMap);
 }
@@ -4792,120 +4815,129 @@ function labNav(i){
 }
 
 // ─── RENDER LIST ──────────────────────────────────────────────────────────────
+const ICONS={
+  nav:'<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',
+  msg:'<path d="M21 12a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 12z"/>',
+  check:'<path d="M4 12.5l5 5L20 6.5"/>',
+  note:'<path d="M5 4h14v12l-4 4H5zM9 9h6M9 13h4"/>',
+  route:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8h6.5"/>',
+  car:'<path d="M3 16v-4l2.5-6h13L21 12v4zM3 12h18M6 16v3M18 16v3"/>',
+  sort:'<path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/>',
+  down:'<path d="M5 9l7 7 7-7"/>',
+};
+function ico(name,cls=''){return `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;}
+// '13:05' → ['1:05','PM']
+function clock12(t){
+  const [h,m]=String(t||'').split(':').map(Number);
+  return isNaN(h)||isNaN(m)?['–','']:[`${h%12||12}:${String(m).padStart(2,'0')}`,h<12?'AM':'PM'];
+}
+// The street is what tells two stops apart; the city and state don't.
+function streetOf(addr){return String(addr||'').split(',')[0];}
+// "Arriving ~1:20 PM" only when the projection lands after the appointment.
+function lateText(v,etas){
+  if(v.date!==todayStr()||!etas[v.id]||!v.time) return ''; // other days have no real start time to project from
+  return etas[v.id]-new Date(v.date+'T'+v.time+':00').getTime()>5*60000 ? `Arriving ~${fmtClock(etas[v.id])}` : '';
+}
+let foldToggled=null; // date whose finished-visits fold was flipped from its default
+
+function visitRowHtml(v,etas){
+  const [t,ap]=clock12(v.time), li=legInfoFor(v), open=v.status==='pending'||v.status==='confirmed';
+  const facts=(li?` · ${li.miles.toFixed(1)} mi`:'')+` · ${getPoints(v)} pts`;
+  const late=open?lateText(v,etas):'';
+  const cat=escAttr(CAT_LABELS[v.cat]||v.cat)+(isPPV()?' · '+fmtMoney(getPay(v)):'');
+  return `<div class="visit-row status-${v.status}" data-action="${v.needsDetails?'edit':'more'}" data-id="${v.id}" role="button">
+    <div class="vr-time">${t}<small>${ap}</small></div>
+    <div class="vr-info">
+      <div class="vr-line"><span class="vr-name">${escAttr(v.name)}</span>${v.status==='confirmed'?`<span class="vr-ok" title="Confirmed">${ico('check')}</span>`:''}<span class="vr-cat">${v.needsDetails?'<span class="vr-todo">Add details</span>':cat}</span></div>
+      <div class="vr-line2"><span class="vr-addr">${escAttr(streetOf(v.addr))}</span><span class="vr-facts">${facts}</span></div>
+      ${late?`<div class="vr-late">${late}</div>`:''}
+      ${v.notes?`<div class="vr-note">${escAttr(v.notes)}</div>`:''}
+    </div>
+    <button class="vr-nav" data-action="nav" data-id="${v.id}" aria-label="Navigate to ${escAttr(v.name)}">${ico('nav')}</button>
+  </div>`;
+}
+function heroHtmlFor(v,etas){
+  const li=legInfoFor(v), late=lateText(v,etas);
+  const meta=v.needsDetails?[]:[escAttr(TYPE_LABELS[v.type]||v.type),escAttr(CAT_LABELS[v.cat]||v.cat)];
+  meta.push(v.dur+' min');
+  if(li) meta.push(li.miles.toFixed(1)+' mi');
+  meta.push(getPoints(v)+' pts');
+  if(isPPV()) meta.push(fmtMoney(getPay(v)));
+  return `<div class="next-stop-hero">
+    <div class="nsh-head">
+      <span class="nsh-when">Next stop, ${clock12(v.time).join(' ')}</span>
+      ${v.status==='confirmed'?`<span class="nsh-ok">${ico('check')}Confirmed</span>`:`<button class="nsh-pill" data-action="confirm" data-id="${v.id}">Confirm</button>`}
+      <button class="nsh-more" data-action="more" data-id="${v.id}" aria-label="More actions">⋯</button>
+    </div>
+    <div class="nsh-body" data-action="more" data-id="${v.id}">
+      <div class="nsh-name">${escAttr(v.name)}</div>
+      <div class="nsh-addr">${escAttr(v.addr)}</div>
+      <div class="nsh-meta">${late?late+' · ':''}${meta.join(' · ')}</div>
+    </div>
+    ${v.needsDetails?`<div class="nsh-note" data-action="edit" data-id="${v.id}" role="button">${ico('note')}<span>Tap to add the missing details</span></div>`:''}
+    ${v.notes?`<div class="nsh-note">${ico('note')}<span>${escAttr(v.notes)}</span></div>`:''}
+    <div class="nsh-actions">
+      <button class="nsh-btn nsh-nav" data-action="nav" data-id="${v.id}">${ico('nav')}Navigate</button>
+      ${v.phone?`<button class="nsh-btn nsh-text" data-action="text" data-id="${v.id}" aria-label="Text or call">${ico('msg')}</button>`:''}
+      <button class="nsh-btn nsh-done" data-action="done" data-id="${v.id}">${ico('check')}Done</button>
+    </div>
+  </div>`;
+}
+// Visits, top to bottom: next stop, notices, the stops still to do, then the
+// finished ones folded into a line. Every visit on the day appears exactly once.
 function renderList(){
   const c=document.getElementById('visit-list-container');
+  renderDaySub();
   const sorted=getSorted();
+  const isToday=listSelectedDate===todayStr();
   if(!sorted.length){
-    const isToday=listSelectedDate===todayStr();
     // Brand-new account (no visits anywhere yet) gets a welcome instead
     c.innerHTML=visits.length===0
       ? `<div class="empty-state tap" onclick="openAddPanel()" title="Add your first visit"><div class="empty-icon">👋</div><p><strong>Welcome to Roundly!</strong><br>Tap here or the <strong>+</strong> button to add your first patient visit — your route, mileage, and points build from there.</p></div>`
       : `<div class="empty-state tap" onclick="openAddPanel()" title="Add a visit"><div class="empty-icon">🗓️</div><p>No visits for ${isToday?'today':'this day'}.<br>Tap <strong>+</strong> to add a patient.</p></div>`;
     return;
   }
-  const proj=computeEtas(listSelectedDate); // ~arrival per remaining stop + finish
-  // Leg distances come from the ROUTE order (driving order), not the display
-  // sort, so the "🚗 x mi" chips stay truthful whatever sort is active.
-  const legOf=(v)=>{
-    const li=legInfoFor(v);
-    return li ? li.miles.toFixed(1)+' mi'+(li.fromBase?' from base':'') : '';
-  };
-  // NEXT-STOP HERO — only on today's list. The next stop is the first PENDING
-  // visit in DRIVING order (routeVisits), not the display sort. Big Navigate +
-  // Mark-done reuse the existing data-action delegation. The visit still shows
-  // in the list below (this is a highlight, not a replacement).
-  let heroHtml='';
-  if(listSelectedDate===todayStr()){
-    const route=drivingVisits(todayStr()); // skipped stops don't count toward "route done"
-    const next=route.find(v=>v.status==='pending'||v.status==='confirmed');
-    if(next){
-      const nd=legOf(next);
-      const chipItems=[{t:next.time},{t:next.dur+'m'}];
-      if(next.status==='confirmed') chipItems.push({t:'✓ Confirmed',cls:'nsh-chip-confirmed'});
-      if(next.needsDetails) chipItems.push({t:'Needs details',cls:'nsh-chip-todo'});
-      else{
-        chipItems.push({t:escAttr(CAT_LABELS[next.cat]||next.cat)});
-        if(isPPV()) chipItems.push({t:fmtMoney(getPay(next))});
-      }
-      if(nd) chipItems.push({t:nd});
-      if(proj.etas[next.id]) chipItems.push({t:'ETA ~'+fmtClock(proj.etas[next.id])});
-      const chips=chipItems.map(c=>`<span class="nsh-chip ${c.cls||''}">${c.t}</span>`).join('');
-      heroHtml=`<div class="next-stop-hero">
-        <div class="nsh-label">Next stop · #${visitNumber(next)}</div>
-        <div class="nsh-name">${escAttr(next.name)}</div>
-        <div class="nsh-addr" data-action="nav" data-id="${next.id}" title="Tap to navigate">${escAttr(next.addr)}</div>
-        <div class="nsh-tags">${chips}</div>
-        <div class="nsh-actions">
-          <button class="nsh-btn nsh-nav" data-action="nav" data-id="${next.id}">Navigate</button>
-          ${next.phone?`<button class="nsh-btn nsh-text" data-action="text" data-id="${next.id}">💬</button>`:''}
-          <button class="nsh-btn nsh-done" data-action="done" data-id="${next.id}">Mark done</button>
-        </div>
-      </div>`;
-    } else if(route.length){
-      const done=route.filter(v=>v.status==='done').length;
-      heroHtml=`<div class="route-complete">✓ Route done — ${done}/${route.length} visits · ${calcDayPoints(todayStr()).toFixed(2)} pts${isPPV()?' · '+fmtMoney(calcDayPay(todayStr())):''} today</div>`;
-    }
-  }
-  // Complete-later safety net: nudge for any visit on this day still missing
-  // its details (quick-added). Tapping opens the first one to complete.
-  const incomplete=visits.filter(v=>v.date===listSelectedDate && v.needsDetails);
-  const nudgeHtml = incomplete.length
-    ? `<div class="details-nudge" data-action="edit" data-id="${incomplete[0].id}">⚠ ${incomplete.length} visit${incomplete.length>1?'s':''} need details — tap to complete</div>`
-    : '';
+  const {etas}=computeEtas(listSelectedDate);
+  const isOpen=v=>v.status==='pending'||v.status==='confirmed';
+  // Next stop = first open visit in DRIVING order (not the display sort)
+  const route=drivingVisits(listSelectedDate);
+  const next=isToday?route.find(isOpen):null;
+  const todo=sorted.filter(v=>isOpen(v)&&v!==next);
+  const closed=sorted.filter(v=>!isOpen(v));
+  const html=[];
+
+  if(next) html.push(heroHtmlFor(next,etas));
+  else if(isToday&&route.length) html.push(`<div class="route-complete">✓ Route done — ${route.length}/${route.length} visits · ${calcDayPoints(listSelectedDate).toFixed(2)} pts${isPPV()?' · '+fmtMoney(calcDayPay(listSelectedDate)):''} today</div>`);
+
   // Gentle rollover: yesterday's unfinished visits offered to move to today —
   // no red, no guilt, one tap (Things-3 style).
-  let rollHtml='';
-  if(listSelectedDate===todayStr()){
+  if(isToday){
     const yd=toDateStr(new Date(Date.now()-86400000));
-    const leftover=visits.filter(v=>v.date===yd&&(v.status==='pending'||v.status==='confirmed'));
-    if(leftover.length) rollHtml=`<div class="details-nudge" data-action="rollover" style="background:var(--blue-bg);color:var(--blue)">📆 ${leftover.length} unfinished visit${leftover.length>1?'s':''} from yesterday — tap to move to today</div>`;
+    const leftover=visits.filter(v=>v.date===yd&&isOpen(v));
+    if(leftover.length) html.push(`<div class="details-nudge" data-action="rollover" style="background:var(--blue-bg);color:var(--blue)">📆 ${leftover.length} unfinished visit${leftover.length>1?'s':''} from yesterday — tap to move to today</div>`);
   }
+  // Open visits say "Add details" on their own row. Finished ones are folded
+  // away, so any still missing details get a notice.
+  const incomplete=closed.filter(v=>v.needsDetails);
+  if(incomplete.length) html.push(`<div class="details-nudge" data-action="edit" data-id="${incomplete[0].id}">⚠ ${incomplete.length} finished visit${incomplete.length>1?'s need':' needs'} details — tap to complete</div>`);
   // Miles-saved payoff: shows once a day has been optimized (straight-line est).
   const savedMi=estSavedMiles(listSelectedDate);
-  const savedBannerHtml = savedMi>=0.1
-    ? `<div class="miles-saved-banner">⚡ Optimized — saving ~${savedMi.toFixed(1)} mi vs. appointment order</div>`
-    : '';
-  // "Done by ~" day narrative — the Circuit-style projection line.
-  let projHtml='';
-  if(listSelectedDate===todayStr()&&proj.finish){
-    const remaining=drivingVisits(todayStr()).filter(v=>v.status!=='done').length;
-    if(remaining) projHtml=`<div class="day-projection">🕐 ${remaining} stop${remaining>1?'s':''} to go · done by ~${fmtClock(proj.finish)}</div>`;
+  if(savedMi>=0.1) html.push(`<div class="miles-saved-banner">⚡ Optimized — saving ~${savedMi.toFixed(1)} mi vs. appointment order</div>`);
+
+  const title=!isToday?`${todo.length||sorted.length} visit${(todo.length||sorted.length)>1?'s':''}`:todo.length?'Later today':next?'Last stop':'Today';
+  html.push(`<div class="list-tools"><span class="list-title">${title}</span>
+    <button class="tool-btn icon-only" data-action="sort" aria-label="Sort visits">${ico('sort')}</button>
+    <button class="tool-btn" data-action="optimize">${ico('route')}Optimize</button>
+    <button class="tool-btn" data-action="drive">${ico('car')}Drive</button></div>`);
+  if(todo.length) html.push(`<div class="visit-rows">${todo.map(v=>visitRowHtml(v,etas)).join('')}</div>`);
+
+  if(closed.length){
+    const nDone=closed.filter(v=>v.status==='done').length, nSkip=closed.length-nDone;
+    // Closed by default while there's still work to do, open once there isn't.
+    const show=(!next&&!todo.length)!==(foldToggled===listSelectedDate);
+    html.push(`<div class="visit-rows"><button class="fold-btn" data-action="fold" aria-expanded="${show}">${ico('check')}<span class="fold-count">${[nDone&&nDone+' done',nSkip&&nSkip+' skipped'].filter(Boolean).join(', ')}</span><span class="fold-names">${show?'':closed.map(v=>escAttr(v.name)).join(', ')}</span>${ico('down','fold-chev')}</button>${show?closed.map(v=>visitRowHtml(v,etas)).join(''):''}</div>`);
   }
-  // Hero first — the next stop is the single most important thing on this
-  // screen; banners and nudges queue up behind it.
-  c.innerHTML=heroHtml+projHtml+rollHtml+nudgeHtml+savedBannerHtml+sorted.map((v,i)=>{
-    const dist=legOf(v);
-    const pts=getPoints(v);
-    return `<div class="visit-card status-${v.status}">
-      <div class="card-top" data-action="edit" data-id="${v.id}" title="Tap to edit">
-        <div class="visit-num-bubble">${visitNumber(v)}</div>
-        <div class="card-info">
-          <div class="card-name">${escAttr(v.name)}</div>
-          <div class="card-addr" data-action="nav" data-id="${v.id}" title="Tap to navigate">${escAttr(v.addr)}</div>
-          <div class="card-tags">
-            ${v.status==='confirmed'?'<span class="tag tag-confirmed">✓ Confirmed</span>':''}
-            ${v.needsDetails?'<span class="tag tag-todo">Needs details</span>':''}
-            <span class="tag tag-time">${v.time}</span>
-            <span class="tag tag-dur">${v.dur}m</span>
-            <span class="tag tag-type">${escAttr(TYPE_LABELS[v.type]||v.type)}</span>
-            <span class="tag tag-visit">${escAttr(CAT_LABELS[v.cat]||v.cat)}</span>
-            ${dist?`<span class="tag tag-miles">${dist}</span>`:''}
-            ${proj.etas[v.id]?`<span class="tag tag-eta">~${fmtClock(proj.etas[v.id])}</span>`:''}
-            ${isPPV()?`<span class="tag tag-pay">${fmtMoney(getPay(v))}</span>`:''}
-          </div>
-        </div>
-        <div class="card-pts-badge"><div class="pts-circle"><span class="pts-num">${pts}</span><span class="pts-word">pts</span></div></div>
-      </div>
-      ${v.notes?`<div class="card-notes">${escAttr(v.notes)}</div>`:''}
-      <div class="card-actions">
-        ${(v.status==='pending'||v.status==='confirmed')?`<button class="card-action-btn btn-confirm-act" data-action="confirm" data-id="${v.id}">${v.status==='confirmed'?'Unconfirm':'Confirm'}</button>`:''}
-        <button class="card-action-btn btn-done-act" data-action="done" data-id="${v.id}">${v.status==='done'?'Undo':'Done'}</button>
-        ${v.phone?`<button class="card-action-btn btn-text-act" data-action="text" data-id="${v.id}">💬</button>`:''}
-        <button class="card-action-btn btn-nav-act" data-action="nav" data-id="${v.id}">Navigate</button>
-        <button class="card-action-btn" data-action="more" data-id="${v.id}" aria-label="More actions">⋯</button>
-      </div>
-    </div>`;
-  }).join('');
+  c.innerHTML=html.join('');
 }
 
 // ─── RENDER STATS ─────────────────────────────────────────────────────────────

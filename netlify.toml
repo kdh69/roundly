@@ -20,7 +20,7 @@
 #     loads as a <script>, not a fetch.
 #   - connect-src: Supabase (data + auth), OSRM (route line/mileage), Photon
 #     (address autocomplete), Open-Meteo (weather at the clinician's own base).
-#   - img-src: map tiles (ESRI/OSM/CARTO) + the Google account avatar.
+#   - img-src: map tiles (ESRI/OSM) + the Google account avatar.
 [[headers]]
   for = "/*"
   [headers.values]
@@ -29,7 +29,7 @@
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), payment=(), usb=()"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://geocoding.geo.census.gov; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://services.arcgisonline.com https://tile.openstreetmap.org https://*.basemaps.cartocdn.com https://*.googleusercontent.com; connect-src 'self' https://wxhjfeorwwvruibuvgta.supabase.co wss://wxhjfeorwwvruibuvgta.supabase.co https://router.project-osrm.org https://photon.komoot.io https://api.open-meteo.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' https://geocoding.geo.census.gov; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://services.arcgisonline.com https://tile.openstreetmap.org https://*.googleusercontent.com; connect-src 'self' https://wxhjfeorwwvruibuvgta.supabase.co wss://wxhjfeorwwvruibuvgta.supabase.co https://router.project-osrm.org https://photon.komoot.io https://api.open-meteo.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 # publish = "." serves the whole repo root, which would otherwise expose repo
 # internals as public URLs (DB schema + RLS policy names, planning docs, the

@@ -12,7 +12,7 @@
 | Hosting | Netlify (roundly-app.netlify.app), auto-deploys from GitHub `main` |
 | Auth | Supabase Google OAuth |
 | Database | Supabase (Postgres) with Row Level Security |
-| Maps | Leaflet.js + ESRI satellite tiles (CARTO dark tiles for street layer in dark mode) |
+| Maps | Leaflet.js + ESRI satellite tiles + OpenStreetMap street tiles, darkened with a CSS filter in dark mode (`.dark-tiles`; CARTO was dropped 2026-12 when it began requiring a key) |
 | Road routing | OSRM public demo server (router.project-osrm.org, no API key) — real driving route line + mileage, falls back to haversine straight-line estimates when unreachable |
 | Address search | Photon by Komoot (autocomplete-friendly, no API key) — NOT Nominatim, which bans autocomplete use |
 | Version control | GitHub — `github.com/kdh69/roundly` |
@@ -67,7 +67,8 @@ Weekly target: **30 points** (configurable per user in Settings).
 
 - Google sign-in via Supabase OAuth, per-user data separation via RLS
 - Visit management — add/edit/delete visits with address, time, type, category, notes; deleting shows a 6-second **Undo** bar (immediate delete + `restoreDeletedVisit()`, no blocking confirm)
-- Quick add — a ⚡ FAB opens the add panel collapsed to name + address (rest defaulted); the visit is flagged `needs_details` (migration `20260705140000`) and surfaces a "Needs details" chip on the card/hero plus a tap-to-complete nudge until opened + saved through the full form (`openQuickAddPanel()`, `applyQuickMode()`)
+- Visits screen — the date row replaces the brand row in the header (`renderDaySub()` = stops left, home time, weather), Bre's points card stays as is (she asked to keep it), then next-stop hero → one-line rows (`visitRowHtml()`) → finished/skipped visits folded into a line. Each visit appears once. Tap a row = all actions (`openVisitMenu()`), arrow = navigate, swipe = done/skip; sort lives behind an icon (`openSortMenu()`)
+- Quick add — the + in the middle of the tab bar opens the add panel collapsed to name + address (rest defaulted); the visit is flagged `needs_details` (migration `20260705140000`) and shows "Add details" on its row/hero (plus a notice if it was finished without them) until opened + saved through the full form (`openQuickAddPanel()`, `applyQuickMode()`)
 - Address autocomplete via Photon, biased toward home base location
 - Saved patients — repeat-patient autocomplete by name; auto-fills address, coords, and the last-used category / visit type / duration (and pay rate in PPV) for a one-tap repeat visit (`saved_patients.cat/type/dur`, `applyPatientDefaults()`)
 - Date navigation — view/add visits for any date (date strip in Visits tab)

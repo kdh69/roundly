@@ -1,7 +1,8 @@
 // VM harness for the HIPAA-hardening code paths in index.html.
 // Run: node tests/hipaa_tests.js   (no deps; Node 18+)
 // Loads the whole inline script with stubbed browser globals, then exercises
-// PIN hashing/migration/backoff, outbox purge, idle re-lock, and data deletion
+// PIN hashing/migration/backoff, outbox purge, idle re-lock, data loading
+// (row-cap paging, failed-load guard), and data deletion
 // INSIDE the VM context (top-level `let`s are only reachable there).
 const fs = require('fs');
 const vm = require('vm');
@@ -127,6 +128,66 @@ const run = src => vm.runInContext(src, ctx);
   run(`pinHash=null; appUnlocked=true; lastActivityAt=Date.now()-16*60*1000;`);
   run(`maybeIdleLock()`);
   ok(run(`appUnlocked`) === true, 'no PIN → no idle lock (experience unchanged)');
+
+  console.log('Loading data');
+  // Fake PostgREST: honours eq/gt/order/limit, and caps EVERY response at
+  // serverCap rows no matter what was asked for, like the real API does.
+  const db = { visits: [], extra_points: [], saved_patients: [], providers: [], user_settings: [{ user_id: 'user-abc', weekly_target: 30 }] };
+  let serverCap = 1000, failOn = () => false, calls = 0, afterPage = () => {};
+  ctx.__fakeFrom = table => {
+    let rows = db[table].slice(), lim = Infinity, wantCount = false, single = false, lastId = null;
+    const q = {
+      select(_, o) { wantCount = !!(o && o.count); return q; },
+      eq(k, v) { rows = rows.filter(r => r[k] === v); return q; },
+      gt(k, v) { lastId = v; rows = rows.filter(r => r[k] > v); return q; },
+      order(k) { rows.sort((a, b) => a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0); return q; },
+      limit(n) { lim = n; return q; },
+      maybeSingle() { single = true; return q; },
+      then(res, rej) {
+        calls++;
+        let out;
+        if (failOn(table, lastId)) out = { data: null, error: { message: 'network' }, count: null };
+        else if (single) out = { data: rows[0] || null, error: null };
+        else out = { data: rows.slice(0, Math.min(lim, serverCap)), error: null, count: wantCount ? rows.length : null };
+        afterPage(table, lastId);
+        return Promise.resolve(out).then(res, rej);
+      },
+    };
+    return q;
+  };
+  run(`sb.from=__fakeFrom; sb.auth.refreshSession=async()=>({}); toasts=[]; showToast=m=>toasts.push(m);`);
+  const mk = (n, uid = 'user-abc') => Array.from({ length: n }, (_, i) => ({ id: i + 1, user_id: uid, num: 1, name: 'P' + (i + 1), date: '2026-12-21', status: 'pending' }));
+  const load = () => run(`toasts.length=0; loadAllDataFromSupabase()`);
+  const ids = () => run(`visits.map(v=>v.id).join()`);
+  const want = n => mk(n).map(r => r.id).join();
+
+  db.visits = mk(3); calls = 0; await load();
+  ok(ids() === want(3) && calls === 5, 'small account: all rows, still one request per table');
+  db.visits = mk(1000); await load();
+  ok(ids() === want(1000), 'exactly 1,000 visits');
+  db.visits = [...mk(2500), ...mk(5, 'someone-else').map(r => ({ ...r, id: r.id + 9000 }))]; await load();
+  ok(ids() === want(2500), '2,500 visits: all loaded, once each, newest included');
+  serverCap = 300; await load();
+  ok(ids() === want(2500), 'still complete if the server cap is lower than our page size');
+  serverCap = 1000;
+  afterPage = (t, last) => { if (t === 'visits' && last === null) db.visits = db.visits.filter(r => r.id !== 5); };
+  await load();
+  ok(run(`visits.some(v=>v.id===1001)`), 'a delete mid-load does not skip another visit');
+  afterPage = () => {};
+  db.saved_patients = [{ id: 1, user_id: 'user-abc', name: 'Zed' }, { id: 2, user_id: 'user-abc', name: 'amy' }]; await load();
+  ok(run(`savedPatients.map(p=>p.name).join()`) === 'amy,Zed', 'saved patients still sorted by name');
+
+  db.visits = mk(2500); await load();
+  failOn = (t, last) => t === 'visits' && last !== null; await load();
+  ok(ids() === want(2500), 'failure on a later page keeps the visits already on screen');
+  failOn = () => true; await load();
+  ok(ids() === want(2500), 'dead-zone refresh keeps the visits already on screen');
+  ok(run(`toasts[toasts.length-1]`).includes('last loaded visits'), 'and says the data was not refreshed');
+  run(`currentUser.id='other-user'`); await load();
+  ok(run(`visits.length`) === 0, "never keeps one account's visits for another account");
+  run(`currentUser.id='user-abc'`);
+  failOn = () => false;
+  run(`sb.from=()=>({delete:()=>({eq:async()=>({error:null})})})`);
 
   console.log('Delete all data');
   run(`pinHash='sxx'; appUnlocked=true;`);

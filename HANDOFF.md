@@ -1,13 +1,14 @@
 # Roundly — Session Handoff
 
-Snapshot of where the app stands and everything still open, so any chat (or person) can pick up cleanly. Pair this with **CLAUDE.md** (durable project facts + rules) and **PLAN.md** (the friction-reduction slice plan). Last updated **2026-08-26**.
+Snapshot of where the app stands and everything still open, so any chat (or person) can pick up cleanly. Pair this with **CLAUDE.md** (durable project facts + rules) and **PLAN.md** (the friction-reduction slice plan). Last updated **2026-12-21** (branch + production audit; sections below that are dated 2026-08-26 are unchanged since).
 
 ---
 
 ## Current state
 
 - **Live:** https://roundly-app.netlify.app — auto-deploys from GitHub `main`.
-- **`main` is clean and in sync** after the 2026-08-26 docs commit. The last code commit is the HIPAA-hardening commit `edc635e` (verified live: security headers serving, all `/vendor/` assets 200).
+- **`main` is clean and in sync (audited 2026-12-21).** Head is `91b351c`; the deployed `index.html` is byte-identical to `main`. The merged branches `claude/keen-shannon-uzdzlp` and `feature/doctors-notes` were deleted; `claude/admiring-maxwell-s7fl5z` is also fully merged but kept in case a session is still using it. No open PRs, stashes or extra worktrees. Static checks pass (JS parses, 376/376 divs, 20/20 `tests/hipaa_tests.js`).
+- **Shipped since 2026-08-26 (not itemized below):** the Nov redesign (condensed header with progress ring, status-colored number bubbles, SVG line-icon nav, 13 accents), the **Labs tab** (16 hard-coded Atrium Health sites in `LAB_SITES` — Charlotte-only), and address-search hardening (parallel geocode ladder, outage reporting, Photon retry).
 - **Real production app** used daily by Bre (home health RN). Test carefully; no reckless changes.
 - ⚠️ **The git history is tangled** from multiple parallel Claude chats working the same single `index.html` — commit *order* in `git log` does **not** reliably reflect chronology, and one chat's commit can sweep another's uncommitted edits (it happened once: the sort-dropdown work landed inside commit `4ae1c97 "Fix past visits vanishing…"`). **Trust the working tree / a quick feature grep over the git log.** Verify features by reading the current file, not by reading commit messages.
 - **Go-to-market is the active thread.** Kyle wants to sell Roundly. Code-side HIPAA hardening is done; what remains is vendor/infra + paperwork (see "Go-to-market" below). That list is the most important thing in this file.
@@ -80,6 +81,13 @@ What's still open, in order:
 6. **Separate dev from prod.** Kyle + Bre develop against the production Supabase project; dashboard/service-role access sees every user's rows. Before customers: a second Supabase project for dev, restricted + logged dashboard access, keep Supabase connection/audit logging on.
 7. **Positioning:** sell to individual clinicians as a personal route planner *and* offer a BAA to agencies — avoid being pure shadow-IT that a compliance officer bans agency-wide. The FTC Health Breach Notification Rule applies to consumer health apps regardless of HIPAA.
 8. **Optional later:** proxy Photon/OSRM through Netlify functions (strips user IP) — rejected for now because autocomplete-per-keystroke would burn function quota and add latency.
+
+### Found in the 2026-12-21 audit
+- **`HANDOFF.md` was publicly served** at `/HANDOFF.md` (CLAUDE.md and PLAN.md were 404'd, this file was missed). Fixed with a 404 rule in `netlify.toml`. **Any new root-level doc needs its own rule there.**
+- **1,000-row load cap (fix before it bites).** `loadAllDataFromSupabase()` runs `select('*')` on `visits` ordered by `id` ascending with no `.range()` paging. Supabase's API returns at most 1,000 rows per request by default, so once an account passes 1,000 visits the **newest** ones stop loading, silently. At roughly 28 visits a week Bre reaches that around early 2027 (estimate; the real row count and the project's max-rows setting were not readable in the audit). Fix: page with `.range()` and/or load a date window. Same pattern on `extra_points`, `saved_patients`, `providers`.
+- **No error visibility.** No `window.onerror` / `unhandledrejection` handler and no error reporting; a failure on a customer's phone is invisible.
+- **Supabase pricing correction:** the Team plan is from $599/mo and the HIPAA add-on is a separate paid item (reported around $350/mo, not on the public price list) — budget roughly $950/mo, not $599, and confirm with Supabase.
+- **Not checked:** the remote migration list, RLS/security advisors and row counts (the Supabase connector in that session had no access to this project).
 
 ### Testing
 9. **On-device check after the CSP deploy (not yet done).** The CSP is enforced in production; a missed host would surface as a silently blocked request. Bre should do a 30-second phone pass: sign in (Google avatar loads), map tiles in light + dark, address search, weather chip, Navigate handoff, PIN unlock. Everything so far was verified by host enumeration + curl only.

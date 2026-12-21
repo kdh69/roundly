@@ -1,8 +1,11 @@
 # Roundly stays a static single-file app served from the repo root.
 # The only server-side piece is a tiny proxy for the NPI (doctor) registry,
 # which the browser cannot call directly because NPPES sends no CORS headers.
+# There is no build step. The command only runs the checks: if they fail, the
+# deploy stops and the last good version stays live.
 [build]
   publish = "."
+  command = "node tests/check.js"
 
 [functions]
   directory = "netlify/functions"

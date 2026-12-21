@@ -1,0 +1,42 @@
+// Everything that must pass before a deploy. Netlify runs this as the build
+// command, so a failure stops the deploy and the last good version stays live.
+// Run locally: node tests/check.js   (no deps; Node 18+)
+const fs = require('fs');
+const path = require('path');
+const { execFileSync, spawnSync } = require('child_process');
+const root = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const problems = [];
+
+// 1. index.html: inline JS parses, <div>s balance, nothing loads from a CDN.
+const html = read('index.html');
+const js = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n;\n');
+if (js.length < 1000) problems.push('index.html: inline script is missing');
+try { new Function(js); } catch (e) { problems.push('index.html: script does not parse: ' + e.message); }
+const open = (html.match(/<div\b/g) || []).length, close = (html.match(/<\/div>/g) || []).length;
+if (open !== close) problems.push(`index.html: ${open} <div> vs ${close} </div>`);
+for (const tag of html.match(/<(script|link)\b[^>]*(src|href)=["'](https?:)?\/\/[^>]*>/g) || []) problems.push('index.html: loads from another host (self-host it under vendor/): ' + tag);
+
+// 2. sw.js parses and every file it precaches exists.
+const sw = read('sw.js');
+try { new Function(sw); } catch (e) { problems.push('sw.js does not parse: ' + e.message); }
+for (const m of sw.matchAll(/'(\/(?:vendor\/|manifest)[^']+)'/g)) {
+  if (m[1] !== '/vendor/' && !fs.existsSync(path.join(root, m[1]))) problems.push('sw.js precaches a missing file: ' + m[1]);
+}
+
+// 3. The repo root is the public site: every internal root file needs a 404 rule.
+const toml = read('netlify.toml');
+const internal = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n')
+  .filter(f => /^[^/.]+\.(md|sql|json)$/.test(f) && f !== 'manifest.json');
+for (const f of internal) if (!toml.includes(`from = "/${f}"`)) problems.push(`netlify.toml: /${f} would be public, add a 404 rule`);
+
+// 4. No server-side secrets in the page (the anon key is meant to be public).
+for (const t of html.match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g) || []) {
+  if (Buffer.from(t.split('.')[1], 'base64').toString().includes('service_role')) problems.push('index.html: contains a service_role key');
+}
+
+if (problems.length) { console.error('CHECK FAILED\n - ' + problems.join('\n - ')); process.exit(1); }
+console.log('Static checks passed');
+
+// 5. Behaviour tests.
+process.exit(spawnSync(process.execPath, [path.join(__dirname, 'hipaa_tests.js')], { stdio: 'inherit' }).status ?? 1);

@@ -7,11 +7,40 @@ Snapshot of where the app stands and everything still open, so any chat (or pers
 ## Current state
 
 - **Live:** https://roundly-app.netlify.app — auto-deploys from GitHub `main`.
-- **`main` is clean and in sync (audited 2026-12-21).** Head is `91b351c`; the deployed `index.html` is byte-identical to `main`. The merged branches `claude/keen-shannon-uzdzlp` and `feature/doctors-notes` were deleted; `claude/admiring-maxwell-s7fl5z` is also fully merged but kept in case a session is still using it. No open PRs, stashes or extra worktrees. Static checks pass (JS parses, 376/376 divs, 20/20 `tests/hipaa_tests.js`).
+- **`main` is the only branch (2026-12-21).** Everything is merged, production serves exactly what `main` holds, and there are no open PRs or stashes.
+- **How we ship:** Kyle works solo and pushes straight to `main`; no PRs. Netlify runs `node tests/check.js` before every deploy, so a failing check stops the deploy and the last good version stays live.
+- **Offline verified 2026-12-21** in desktop Edge: the service worker installs, caches all 11 shell files, and the live app opens with no connection.
+- **Netlify is the only host.** A forgotten Vercel project (`roundly-liart.vercel.app`) was also publishing the repo without our 404 rules or security headers. It is paused; disconnect it from GitHub or delete it.
 - **Shipped since 2026-08-26 (not itemized below):** the Nov redesign (condensed header with progress ring, status-colored number bubbles, SVG line-icon nav, 13 accents), the **Labs tab** (16 hard-coded Atrium Health sites in `LAB_SITES` — Charlotte-only), and address-search hardening (parallel geocode ladder, outage reporting, Photon retry).
 - **Real production app** used daily by Bre (home health RN). Test carefully; no reckless changes.
 - ⚠️ **The git history is tangled** from multiple parallel Claude chats working the same single `index.html` — commit *order* in `git log` does **not** reliably reflect chronology, and one chat's commit can sweep another's uncommitted edits (it happened once: the sort-dropdown work landed inside commit `4ae1c97 "Fix past visits vanishing…"`). **Trust the working tree / a quick feature grep over the git log.** Verify features by reading the current file, not by reading commit messages.
 - **Go-to-market is the active thread.** Kyle wants to sell Roundly. Code-side HIPAA hardening is done; what remains is vendor/infra + paperwork (see "Go-to-market" below). That list is the most important thing in this file.
+
+---
+
+## Production roadmap (start here)
+
+In order. Details for the HIPAA items are under "Go-to-market / HIPAA" below.
+
+**Now, no decisions needed**
+1. **Make the GitHub repo private** (Kyle, in GitHub settings). It is public, so this file, including the HIPAA gap list, is readable by anyone. Then confirm Bre can still push and Netlify still deploys.
+2. **Signed-in check on Bre's phone.** Recent visits and weekly totals look right; reopen the app in airplane mode after a minute and the list stays; address search and its "Try again" button work.
+3. **Error reporting.** There is no `window.onerror` / `unhandledrejection` handler, so a failure on a customer's phone is invisible. Must never send names, addresses or notes.
+4. **Tests for points, pay, route order and dates.** Only PIN, lock, outbox, loading and deletion are covered today.
+5. **Separate dev database.** All development currently runs against real patient data.
+6. **Check the live database:** RLS and security advisors, applied migrations vs. `supabase/migrations/`, and a tested backup restore. Not done in the December audit (no access to the project).
+
+**Needs a decision from Kyle**
+7. **Where the database lives under a BAA.** Supabase Team is from $599/mo and its HIPAA add-on is extra (reported around $350/mo, not on the public price list; confirm with them), so budget roughly $950/mo. Self-hosting on AWS/GCP is far cheaper but makes us the ops team.
+8. **Self-host address search and routing.** Blocks launch regardless of HIPAA: the OSRM demo is non-commercial, and in December 2026 the public Photon server was dropping about half of connections.
+9. **Name and domain.** Another product called Roundly (hospital management) is at `roundly.vercel.app`. Do a trademark check before buying a domain or listing in an app store. A domain change touches the OAuth redirect, the CSP and the origin pinned in `npi.js`.
+
+**Then, to charge money**
+10. Billing (Stripe, trial, limits enforced in the database), sign-in beyond Google, onboarding (home base, discipline, point values), and full account deletion through a server function.
+11. Remove Charlotte assumptions: the Labs tab is 16 hard-coded Atrium sites, and the default home base is Charlotte.
+12. Privacy policy, terms, support contact, and the paperwork below.
+
+**Fixed 2026-12-21:** `HANDOFF.md` was publicly served (now 404, and the deploy check fails if a new root doc lacks a rule); visits past 1,000 rows would have silently stopped loading (now `fetchAllRows()`); a failed refresh blanked the visits on screen (now kept).
 
 ---
 
@@ -53,7 +82,7 @@ Everything below is in production `main`.
 
 `tests/hipaa_tests.js` — a Node VM harness that loads the whole inline script from `index.html` with stubbed browser globals and exercises the PIN hash/migration/backoff, outbox purge, idle re-lock (incl. the Drive Mode guard), and data deletion. **Run `node tests/hipaa_tests.js` after touching anything in the PIN / lock / outbox / sign-out areas** — 30 tests, all passing at HEAD. Same pattern the Phase reviews used (fixtures must run *inside* the VM context to reach top-level `let`s). `netlify.toml` 404s `/tests/*` so it isn't served publicly.
 
-Static checks used on every `index.html` change: extract inline `<script>` → `node --check`, and `<div>` open/close count (367/367 at HEAD).
+**`node tests/check.js` runs everything** (script parses, divs balance, no CDN tags, service-worker files exist, internal docs are blocked, no service key, then the tests above). It is also the Netlify build command.
 
 ---
 
@@ -70,10 +99,10 @@ Migrations live in `supabase/migrations/` and are all pushed to the remote DB:
 
 ### Go-to-market / HIPAA — THE ACTIVE THREAD (business + infra; code side is done)
 
-Context: 2026-08-26 audit. Roundly stores patient names, addresses, phones, notes = PHI. Selling it makes Roundly a **business associate**. Kyle's reaction: compliance felt like "a little much." Reframe agreed: **the $599/mo Supabase Team + HIPAA add-on is Supabase's price, not HIPAA's price** — AWS/GCP/Firebase sign BAAs for free. Competitor **ZigBuddy** (zigbuddy.com/security) shows the target posture: sells to individual clinicians, says "HIPAA-**aligned**" (not "compliant"), encrypts, US-only data, and **offers a BAA to any agency that asks**. Mirror that.
+Context: 2026-08-26 audit. Roundly stores patient names, addresses, phones, notes = PHI. Selling it makes Roundly a **business associate**. Kyle's reaction: compliance felt like "a little much." Reframe agreed: **the roughly $950/mo Supabase Team + HIPAA add-on is Supabase's price, not HIPAA's price** — AWS/GCP/Firebase sign BAAs for free. Competitor **ZigBuddy** (zigbuddy.com/security) shows the target posture: sells to individual clinicians, says "HIPAA-**aligned**" (not "compliant"), encrypts, US-only data, and **offers a BAA to any agency that asks**. Mirror that.
 
 What's still open, in order:
-1. **Database under a BAA.** Options: (a) keep managed Supabase → Team plan + HIPAA add-on + signed BAA (~$599/mo, mark project HIPAA, dashboard MFA enforced); (b) self-host Supabase on AWS/GCP under their free BAA; (c) migrate to Firebase/RDS. Decision is Kyle's; (b)/(c) are code+ops work a session can do once chosen.
+1. **Database under a BAA.** Options: (a) keep managed Supabase → Team plan + HIPAA add-on + signed BAA (roughly $950/mo, see roadmap item 7; mark project HIPAA, dashboard MFA enforced); (b) self-host Supabase on AWS/GCP under their free BAA; (c) migrate to Firebase/RDS. Decision is Kyle's; (b)/(c) are code+ops work a session can do once chosen.
 2. **Stop sending patient addresses/coords to no-BAA vendors.** Today: **Photon** (`photonSearch`, every keystroke), **Census geocoder** (JSONP fallback, `geocoding.geo.census.gov`), **OSRM public demo** (`osrmRoute`, the full day's coords). Fix = self-host OSRM + Photon on a ~$20/mo VPS inside the BAA'd cloud (or Geocodio, which offers a BAA). **Independent launch risk:** the OSRM demo policy is non-commercial-only, 1 req/s, revocable without notice. When done: update `connect-src` in `netlify.toml` and the CLAUDE.md Photon rule.
 3. **Netlify:** either the enterprise HIPAA/BAA offering, or a written analysis that no PHI touches Netlify (PHI flows browser↔Supabase; Netlify serves static files + the no-PHI NPI proxy). Needs to be on paper either way.
 4. **Paperwork:** customer-facing BAA template, Security Risk Analysis (free HHS SRA tool), breach-notification plan, **privacy policy + terms of service in the app**, honest security page ("HIPAA-aligned safeguards"). Never say "HIPAA compliant" in marketing until 1–3 are done (FTC deceptive-practices exposure). **Recommended: one hour with a healthcare attorney on positioning before launch.**
@@ -81,13 +110,6 @@ What's still open, in order:
 6. **Separate dev from prod.** Kyle + Bre develop against the production Supabase project; dashboard/service-role access sees every user's rows. Before customers: a second Supabase project for dev, restricted + logged dashboard access, keep Supabase connection/audit logging on.
 7. **Positioning:** sell to individual clinicians as a personal route planner *and* offer a BAA to agencies — avoid being pure shadow-IT that a compliance officer bans agency-wide. The FTC Health Breach Notification Rule applies to consumer health apps regardless of HIPAA.
 8. **Optional later:** proxy Photon/OSRM through Netlify functions (strips user IP) — rejected for now because autocomplete-per-keystroke would burn function quota and add latency.
-
-### Found in the 2026-12-21 audit
-- **`HANDOFF.md` was publicly served** at `/HANDOFF.md` (CLAUDE.md and PLAN.md were 404'd, this file was missed). Fixed with a 404 rule in `netlify.toml`. **Any new root-level doc needs its own rule there.**
-- **1,000-row load cap: fixed.** Loads used a bare `select('*')`, and Supabase returns at most 1,000 rows per request by default, so an account past 1,000 visits would silently stop loading its newest ones. All four list tables now go through `fetchAllRows()`, which pages by id. A failed re-pull also no longer blanks the visits already on screen. Covered by the "Loading data" tests; not yet confirmed on a signed-in device.
-- **No error visibility.** No `window.onerror` / `unhandledrejection` handler and no error reporting; a failure on a customer's phone is invisible.
-- **Supabase pricing correction:** the Team plan is from $599/mo and the HIPAA add-on is a separate paid item (reported around $350/mo, not on the public price list) — budget roughly $950/mo, not $599, and confirm with Supabase.
-- **Not checked:** the remote migration list, RLS/security advisors and row counts (the Supabase connector in that session had no access to this project).
 
 ### Testing
 9. **On-device check after the CSP deploy (not yet done).** The CSP is enforced in production; a missed host would surface as a silently blocked request. Bre should do a 30-second phone pass: sign in (Google avatar loads), map tiles in light + dark, address search, weather chip, Navigate handoff, PIN unlock. Everything so far was verified by host enumeration + curl only.
@@ -135,8 +157,7 @@ Agreed architecture when the work starts:
 - **Memory** (`~/.claude/.../memory/`): `roundly-hipaa-status` (go-to-market blockers + the cheap-cloud reframe), `roundly-parallel-dev` (coordination), `roundly-review-roadmap` (the Phase 0–3 review), `roundly-doctors-notes-feature`, `roundly-ios-packaging`.
 
 ## Suggested first steps for the next session
-1. `git fetch` + confirm `git status` clean and even with origin before touching anything.
-2. Read the current `index.html` for any feature you're about to change — don't trust git-log order.
-3. **If the task is go-to-market:** get Kyle's decision on item 1 (which BAA'd database path), then do item 2 (self-host OSRM + Photon, update CSP + CLAUDE.md rule). That's the code work that unblocks everything else.
-4. If the task is quick-add: it's a **workshop with Bre**, not a solo build.
-5. For anything touching Drive Mode / offline / arrival / PIN: run `node tests/hipaa_tests.js` after, and coordinate — those areas came from other chats.
+1. `git fetch` and confirm `git status` is clean and even with origin.
+2. Take the next item from **Production roadmap** above.
+3. Read the current `index.html` for any feature you're about to change; don't trust git-log order.
+4. Run `node tests/check.js` before every push.

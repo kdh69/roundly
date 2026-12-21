@@ -25,10 +25,10 @@ In order. Details for the HIPAA items are under "Go-to-market / HIPAA" below.
 **Now, no decisions needed**
 1. **Make the GitHub repo private** (Kyle, in GitHub settings). It is public, so this file, including the HIPAA gap list, is readable by anyone. Then confirm Bre can still push and Netlify still deploys.
 2. **Signed-in check on Bre's phone.** Recent visits and weekly totals look right; reopen the app in airplane mode after a minute and the list stays; address search and its "Try again" button work.
-3. **Error reporting.** There is no `window.onerror` / `unhandledrejection` handler, so a failure on a customer's phone is invisible. Must never send names, addresses or notes.
-4. **Tests for points, pay, route order and dates.** Only PIN, lock, outbox, loading and deletion are covered today.
+3. ~~Error reporting~~ **Done 2026-12-21.** Crashes and rejected saves go to the `client_errors` table, scrubbed on the phone first. See what broke: `npx supabase db query --linked -f supabase/recent_errors.sql`. Find the commit for a report's version: `node tests/version.js <version>`. Nobody is alerted automatically yet. The privacy policy (item 12) must mention these reports.
+4. **Tests for points, pay, route order and dates.** Only PIN, lock, outbox, loading, deletion and error reporting are covered today.
 5. **Separate dev database.** All development currently runs against real patient data.
-6. **Check the live database:** RLS and security advisors, applied migrations vs. `supabase/migrations/`, and a tested backup restore. Not done in the December audit (no access to the project).
+6. **Live database, partly checked 2026-12-21.** Applied migrations match the repo, and Supabase's advisor found no access-rule problems. Largest account: 264 visits; 7 accounts have visits, so real people besides Bre may be storing patient data. Still to do: a tested backup restore, and two advisor suggestions (use `(select auth.uid())` in the five older RLS policies for speed; leaked-password protection, which only matters if password sign-in is ever added).
 
 **Needs a decision from Kyle**
 7. **Where the database lives under a BAA.** Supabase Team is from $599/mo and its HIPAA add-on is extra (reported around $350/mo, not on the public price list; confirm with them), so budget roughly $950/mo. Self-hosting on AWS/GCP is far cheaper but makes us the ops team.
@@ -40,7 +40,7 @@ In order. Details for the HIPAA items are under "Go-to-market / HIPAA" below.
 11. Remove Charlotte assumptions: the Labs tab is 16 hard-coded Atrium sites, and the default home base is Charlotte.
 12. Privacy policy, terms, support contact, and the paperwork below.
 
-**Fixed 2026-12-21:** `HANDOFF.md` was publicly served (now 404, and the deploy check fails if a new root doc lacks a rule); visits past 1,000 rows would have silently stopped loading (now `fetchAllRows()`); a failed refresh blanked the visits on screen (now kept).
+**Fixed 2026-12-21:** `HANDOFF.md` was publicly served (now 404, and the deploy check fails if a new root doc lacks a rule); visits past 1,000 rows would have silently stopped loading (now `fetchAllRows()`; nobody had reached it); a failed refresh blanked the visits on screen (now kept).
 
 ---
 

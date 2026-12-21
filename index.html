@@ -1214,6 +1214,154 @@ body.hide-fabs .fab,body.hide-fabs .fab-quick,body.hide-fabs .fab-extra{display:
 
 <script src="/vendor/leaflet/leaflet.js"></script>
 <script>
+// ─── ERROR REPORTING ──────────────────────────────────────────────────────────
+// Tells us when the app breaks on someone's phone (table: client_errors).
+// First in the script so it also catches a crash while the rest is loading.
+//
+// NO PATIENT DATA may leave the phone here. Browser error text can quote data
+// ('"Jane Smi"... is not valid JSON'), so nothing is trusted by default: a word
+// survives only if it's standard error wording (ERR_VOCAB), or a code name from
+// our own source in a spot where browsers print code. Everything else becomes
+// "?". Reports are scrubbed BEFORE being stored or sent. Failed requests carry
+// only the method, table name, status and error code; never the values.
+const ERR_KEY='roundlyErrQueue', ERR_MAX=20;
+const ERR_TYPES=['TypeError','ReferenceError','RangeError','SyntaxError','DOMException','QuotaExceededError','NotAllowedError','InvalidStateError','SecurityError','AbortError','NotFoundError','DataCloneError'];
+const ERR_VOCAB=new Set(('a an and argument arguments array at assignment be been call called callback can cannot class constant constructor convert '
+  +'could create defined delete denied does duplicate end equal error exceeded execute exist expected failed find for from function has have identifier in '
+  +'initialization input instance instanceof invalid is iterable json length access before not null number object of on only operation operator '
+  +'out parameter parse permission position promise properties property prototype range read reading readonly recursion required resolve '
+  +'search set setting evaluating size stack storage string maximum quota symbol t the this to token type undefined unexpected use valid value variable was with without').split(' '));
+const errScriptEl=document.currentScript||null;
+let errCodeWords=null;            // names our own source uses as code, built on first error
+const errSeen=new Set();          // one report per distinct problem per session
+let errFlushing=false, errTimer=null;
+
+// Only `.name` and `name(` count as code: words in our labels and comments
+// (color theme "Rose", "Charlotte") can also be a patient's name or address.
+// Capitalized words never count, for the same reason.
+function errIsCode(w){
+  if(!errCodeWords){
+    errCodeWords=new Set();
+    for(const m of ((errScriptEl&&errScriptEl.textContent)||'').matchAll(/\.([a-z_$][\w$]*)|\b([a-z_$][\w$]*)\(/g)) errCodeWords.add(m[1]||m[2]);
+  }
+  return errCodeWords.has(w);
+}
+// Words from names and addresses currently loaded. A patient called "Rose"
+// must not slip through because Rose is also a color theme in the source.
+function errPrivateWords(){
+  const out=new Set();
+  const add=s=>(String(s||'').toLowerCase().match(/[\p{L}\p{N}_]+/gu)||[]).forEach(w=>out.add(w));
+  try{ [...visits,...savedPatients,...providers].forEach(p=>{ add(p.name); add(p.addr); }); }catch(e){}
+  try{ if(currentUser){ add(currentUser.name); add(currentUser.email); } add(homeCoords.label); }catch(e){}
+  return out;
+}
+function scrubErrText(text){
+  const s=String(text==null?'':text).slice(0,400);
+  // The only places browsers print code rather than data.
+  const spots=[/\((?:reading|setting) '([\w$]+)'\)/, /\(evaluating '([\w$.[\]()]+)'\)/, /^([\w$.]+) is not (?:a function|defined|iterable|a constructor)/,
+    /^Can't find variable: ([\w$]+)$/, /^Cannot access '([\w$]+)' before/].map(re=>(s.match(re)||[])[1]||'').join(' ');
+  const hidden=errPrivateWords();
+  const code=new Set((spots.match(/[A-Za-z_$][\w$]*/g)||[]).filter(w=>errIsCode(w)&&!hidden.has(w.toLowerCase())));
+  return s.replace(/[\p{L}\p{M}\p{N}_$]+/gu,w=>ERR_VOCAB.has(w.toLowerCase())||code.has(w)?w:'?')
+    .replace(/[^\w$?.,:;()'"\[\] ]+/g,' ').replace(/\?(?:[^\w$()]*\?)+/g,'?').replace(/ +/g,' ').trim().slice(0,250);
+}
+// "renderList@4604:12 < renderAll@4401:3": function names and positions only.
+// URLs are reduced to "ours / a vendor file / other" because a sign-in URL
+// can carry login tokens.
+function scrubErrStack(stack){
+  const frames=[]; let ours=false;
+  for(const line of String(stack||'').split('\n')){
+    const m=line.match(/^\s*(?:at\s+)?(?:async\s+)?([^\s@(]*)[^@(]*?[@(]?\s*(https?:\/\/[^\s)]+?):(\d+):(\d+)\)?\s*$/);
+    if(!m) continue;
+    let where='other:';
+    try{
+      const u=new URL(m[2]);
+      if(u.origin===location.origin){ ours=true; const v=u.pathname.match(/^\/vendor\/([a-z]+)\//); where=v?v[1]+':':''; }
+    }catch(e){}
+    const fn=(m[1].match(/[A-Za-z_$][\w$]*/g)||[]).filter(errIsCode).join('.')||'?';
+    frames.push(`${fn}@${where}${m[3]}:${m[4]}`);
+    if(frames.length>=12) break;
+  }
+  return {text:frames.join(' < ').slice(0,1000), ours};
+}
+function errPlatform(){
+  const ua=navigator.userAgent||'';
+  const v=ua.match(/(?:iPhone )?OS (\d+)[_\d]* like Mac/), a=ua.match(/Android (\d+)/);
+  const os=v?'iOS '+v[1]:a?'Android '+a[1]:/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':'other';
+  let app=false; try{ app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches; }catch(e){}
+  return os+(app?' app':' browser');
+}
+// Which deploy this is: first 8 hex of the script's SHA-256. `node
+// tests/version.js <version>` turns it back into a commit.
+const appVersionReady=(async()=>{
+  try{
+    const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(errScriptEl.textContent));
+    return [...new Uint8Array(buf)].slice(0,4).map(b=>b.toString(16).padStart(2,'0')).join('');
+  }catch(e){ return null; }
+})();
+
+// message and stack must already be scrubbed.
+function queueErrReport(kind,message,stack){
+  const key=[kind,message,String(stack||'').split(' < ')[0]].join('|');
+  if(errSeen.has(key)||errSeen.size>=ERR_MAX) return;
+  errSeen.add(key);
+  let view=null; try{ view=driveIsOpen()?'drive':currentView; }catch(e){}
+  const row={occurred_at:new Date().toISOString(),kind,message,stack:stack||null,view,platform:errPlatform()};
+  appVersionReady.then(version=>{
+    const q=loadErrQueue();
+    if(q.length>=ERR_MAX) return;
+    saveLocalPref(ERR_KEY,[...q,{...row,version}]);
+    clearTimeout(errTimer); errTimer=setTimeout(flushErrReports,2000);
+  }).catch(()=>{});
+}
+function loadErrQueue(){ const q=loadLocalPref(ERR_KEY,[]); return Array.isArray(q)?q:[]; }
+async function flushErrReports(){
+  try{
+    if(errFlushing||!currentUser||navigator.onLine===false) return;
+    const q=loadErrQueue(); if(!q.length) return;
+    errFlushing=true;
+    const {error,status}=await sb.from('client_errors').insert(q);
+    // Keep them for next time if it's only the connection, sign-in or server;
+    // drop them if the database refused them, since a retry would never work.
+    const refused=status>=400&&status<500&&![401,408,429].includes(status);
+    if(!error||refused) saveLocalPref(ERR_KEY,loadErrQueue().slice(q.length));
+  }catch(e){} finally{ errFlushing=false; }
+}
+function reportCrash(kind,err,fallbackMsg){
+  try{
+    const raw=String((err&&err.message)||fallbackMsg||'');
+    // Not our bugs: no signal, cancelled requests, browser noise, extensions.
+    if(/^(Failed to fetch|Load failed|NetworkError|The network connection was lost|Script error)|ResizeObserver loop/i.test(raw)) return;
+    if(err&&err.name==='AbortError') return;
+    const st=scrubErrStack(err&&err.stack);
+    if(st.text&&!st.ours) return;
+    const type=err&&ERR_TYPES.includes(err.name)?err.name:(err instanceof Error?'Error':'Unknown');
+    queueErrReport(kind,(type+': '+scrubErrText(raw)).slice(0,280),st.text);
+  }catch(e){}
+}
+window.addEventListener('error',e=>{ if(e.error||e.message) reportCrash('crash',e.error,e.message); });
+window.addEventListener('unhandledrejection',e=>reportCrash('promise',e.reason));
+window.addEventListener('online',()=>flushErrReports());
+
+// Every Supabase call goes through here, so a save or load the server rejects
+// is reported even though the app only shows a toast. No signal isn't an error.
+async function sbFetch(input,init){
+  const res=await fetch(input,init);
+  if(!res.ok) reportBadResponse(input,init,res).catch(()=>{});
+  return res;
+}
+async function reportBadResponse(input,init,res){
+  const path=new URL(typeof input==='string'?input:(input.url||String(input))).pathname;
+  const m=path.match(/^\/(rest|auth)\/v1\/([a-z_]{1,40})/);
+  if(!m||m[2]==='client_errors') return;
+  if(m[1]==='rest'&&res.status===401) return; // expired login: the loader refreshes and retries
+  let code='';
+  try{ const b=await res.clone().json(); code=String(b.code||b.error_code||''); }catch(e){}
+  if(!/^(PGRST\d{3}|[0-9A-Z]{5}|[a-z]+(_[a-z]+)+)$/.test(code)) code='';
+  const method=/^[A-Z]{3,7}$/.test((init&&init.method)||'')?init.method:'GET';
+  queueErrReport('request',`${method} ${m[1]}/${m[2]} ${Number(res.status)} ${code}`.trim(),'');
+}
+
 // ─── DEFAULT POINT VALUES ─────────────────────────────────────────────────────
 const DEFAULT_POINTS = {
   soc:2.50, roc:1.75, recert:1.75, agency_dc:1.50, discipline_dc:1.50,
@@ -1314,7 +1462,7 @@ function todayStrInit(){return toDateStr(new Date())}
 // from the Row Level Security policies on the database tables themselves.
 const SUPABASE_URL = 'https://wxhjfeorwwvruibuvgta.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind4aGpmZW9yd3d2cnVpYnV2Z3RhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE5MzQ2MTEsImV4cCI6MjA5NzUxMDYxMX0.rQNUX3j7LwPD4Dhdqg5DIaLHnsCwc0bC_9ejwkJH77U';
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {global:{fetch:sbFetch}});
 
 // ─── TILE CONFIG ──────────────────────────────────────────────────────────────
 const TILES = {
@@ -1439,6 +1587,7 @@ async function onSignedIn(user){
   if(pinHash){ showLockScreen(); } else { appUnlocked=true; }
   renderAll();
   flushOutbox(); // replay anything queued from a previous session
+  flushErrReports(); // and any error reports saved before sign-in
   // Home-screen shortcut deep links (manifest.json "shortcuts")
   const act=new URLSearchParams(location.search).get('action');
   if(act){
@@ -1599,7 +1748,7 @@ function loadOutbox(){
 // while a session is live (device encryption covers it), but it must not
 // outlive the session on this device. Called on every sign-out path.
 function purgeOutboxLocal(){
-  try{localStorage.removeItem(outboxKey());}catch(e){}
+  try{localStorage.removeItem(outboxKey());localStorage.removeItem(ERR_KEY);}catch(e){}
   outbox=[];
 }
 // Queue a failed write — merging into an already-queued op for the same row,
@@ -2247,7 +2396,7 @@ async function deleteAllMyData(){
   const typed=prompt('Type DELETE to confirm permanent deletion:');
   if((typed||'').trim().toUpperCase()!=='DELETE'){ showToast('Deletion cancelled'); return; }
   const uid=currentUser.id;
-  for(const t of ['visits','extra_points','saved_patients','providers','user_settings']){
+  for(const t of ['visits','extra_points','saved_patients','providers','client_errors','user_settings']){
     const {error}=await sb.from(t).delete().eq('user_id',uid);
     if(error){ showToast('⚠️ Could not delete everything — check your connection and try again'); return; }
   }

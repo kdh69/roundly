@@ -34,6 +34,7 @@ visits          — patient visits (user_id, num, name, addr, date, time, dur, t
 extra_points    — non-visit productivity (user_id, label, date, pts)
 saved_patients  — autocomplete history (user_id, name, addr, phone, lat, lng) — unique per user+name
 user_settings   — per-user config (user_id, cat_points jsonb, weekly_target, home_label/lat/lng, theme_mode, accent_id, pay_mode, cat_pay jsonb)
+client_errors   — scrubbed error reports, no patient data (user_id, occurred_at, kind, message, stack, view, version, platform); capped at 100/user/day, 90-day retention
 ```
 
 **Visit `status`** is free-text: `pending` (default) → `confirmed` (patient confirmed the appt — still counts for points and stays in the route) → `done`, plus `skipped` (dropped from route/points/mileage). Only `skipped` is excluded from point/pay totals; helpers to toggle: `markDone()`, `markConfirmed()`, `markSkip()`.
@@ -123,7 +124,8 @@ roundly/
 ## STANDING RULES FOR ALL SESSIONS
 
 - The app is a **single HTML file** — all CSS and JS is inline, no build step, no bundler. **Never split it into separate files** unless explicitly decided together as a deliberate refactor.
-- **Run `node tests/check.js` before every push.** It checks that the inline script parses, `<div>`s balance, nothing loads from a CDN, and internal root files are blocked from the public site, then runs the 30 tests in `tests/hipaa_tests.js`. Netlify runs it too, and a failure stops the deploy. Add tests there when you touch untested logic.
+- **Run `node tests/check.js` before every push.** It checks that the inline script parses, `<div>`s balance, nothing loads from a CDN, and internal root files are blocked from the public site, then runs `tests/hipaa_tests.js` and `tests/error_tests.js` (shared setup in `tests/harness.js`). Netlify runs it too, and a failure stops the deploy. Add tests there when you touch untested logic.
+- **Error reports must never contain patient data.** Everything goes through `scrubErrText()` / `scrubErrStack()` before it is stored or sent to `client_errors`. Never put a name, address, note, phone or server message in a report by hand, and don't loosen the scrubbing without adding a leak test.
 - **Read whole tables with `fetchAllRows(table, uid)`, never a bare `select('*')`** — Supabase silently cuts any response off at 1,000 rows by default, which would drop a long-time user's newest visits.
 - The app is used by real clinicians for real patient data — test carefully before deploying.
 - Date strings must be built from LOCAL date parts (use the `toDateStr()` helper) — never `toISOString().slice(0,10)`, which is UTC and flips "today" to tomorrow after ~7-8 PM Eastern.

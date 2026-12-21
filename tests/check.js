@@ -3,7 +3,7 @@
 // Run locally: node tests/check.js   (no deps; Node 18+)
 const fs = require('fs');
 const path = require('path');
-const { execFileSync, spawnSync } = require('child_process');
+const { execFileSync, spawn } = require('child_process');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const problems = [];
@@ -38,5 +38,10 @@ for (const t of html.match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g) || []) {
 if (problems.length) { console.error('CHECK FAILED\n - ' + problems.join('\n - ')); process.exit(1); }
 console.log('Static checks passed');
 
-// 5. Behaviour tests.
-process.exit(spawnSync(process.execPath, [path.join(__dirname, 'hipaa_tests.js')], { stdio: 'inherit' }).status ?? 1);
+// 5. Behaviour tests, side by side.
+Promise.all(['hipaa_tests.js', 'error_tests.js'].map(f => new Promise(done => {
+  const p = spawn(process.execPath, [path.join(__dirname, f)]);
+  let out = '';
+  p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d);
+  p.on('close', code => { console.log(`\n── ${f}\n${out.trimEnd()}`); done(code); });
+}))).then(codes => process.exit(codes.some(Boolean) ? 1 : 0));

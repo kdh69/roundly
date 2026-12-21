@@ -51,7 +51,7 @@ Everything below is in production `main`.
 
 ## Tests
 
-`tests/hipaa_tests.js` — a Node VM harness that loads the whole inline script from `index.html` with stubbed browser globals and exercises the PIN hash/migration/backoff, outbox purge, idle re-lock (incl. the Drive Mode guard), and data deletion. **Run `node tests/hipaa_tests.js` after touching anything in the PIN / lock / outbox / sign-out areas** — 20 tests, all passing at HEAD. Same pattern the Phase reviews used (fixtures must run *inside* the VM context to reach top-level `let`s). `netlify.toml` 404s `/tests/*` so it isn't served publicly.
+`tests/hipaa_tests.js` — a Node VM harness that loads the whole inline script from `index.html` with stubbed browser globals and exercises the PIN hash/migration/backoff, outbox purge, idle re-lock (incl. the Drive Mode guard), and data deletion. **Run `node tests/hipaa_tests.js` after touching anything in the PIN / lock / outbox / sign-out areas** — 30 tests, all passing at HEAD. Same pattern the Phase reviews used (fixtures must run *inside* the VM context to reach top-level `let`s). `netlify.toml` 404s `/tests/*` so it isn't served publicly.
 
 Static checks used on every `index.html` change: extract inline `<script>` → `node --check`, and `<div>` open/close count (367/367 at HEAD).
 
@@ -84,7 +84,7 @@ What's still open, in order:
 
 ### Found in the 2026-12-21 audit
 - **`HANDOFF.md` was publicly served** at `/HANDOFF.md` (CLAUDE.md and PLAN.md were 404'd, this file was missed). Fixed with a 404 rule in `netlify.toml`. **Any new root-level doc needs its own rule there.**
-- **1,000-row load cap (fix before it bites).** `loadAllDataFromSupabase()` runs `select('*')` on `visits` ordered by `id` ascending with no `.range()` paging. Supabase's API returns at most 1,000 rows per request by default, so once an account passes 1,000 visits the **newest** ones stop loading, silently. At roughly 28 visits a week Bre reaches that around early 2027 (estimate; the real row count and the project's max-rows setting were not readable in the audit). Fix: page with `.range()` and/or load a date window. Same pattern on `extra_points`, `saved_patients`, `providers`.
+- **1,000-row load cap: fixed.** Loads used a bare `select('*')`, and Supabase returns at most 1,000 rows per request by default, so an account past 1,000 visits would silently stop loading its newest ones. All four list tables now go through `fetchAllRows()`, which pages by id. A failed re-pull also no longer blanks the visits already on screen. Covered by the "Loading data" tests; not yet confirmed on a signed-in device.
 - **No error visibility.** No `window.onerror` / `unhandledrejection` handler and no error reporting; a failure on a customer's phone is invisible.
 - **Supabase pricing correction:** the Team plan is from $599/mo and the HIPAA add-on is a separate paid item (reported around $350/mo, not on the public price list) — budget roughly $950/mo, not $599, and confirm with Supabase.
 - **Not checked:** the remote migration list, RLS/security advisors and row counts (the Supabase connector in that session had no access to this project).

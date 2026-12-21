@@ -106,7 +106,7 @@ roundly/
 ├── vendor/                   # Self-hosted pinned libs: leaflet 1.9.4, supabase-js 2.110.5, Nunito fonts
 ├── netlify/functions/npi.js  # NPPES doctor-registry CORS proxy (no patient data)
 ├── netlify.toml              # 404s for repo internals/tests + security headers (CSP allowlist)
-├── tests/hipaa_tests.js      # Node VM harness: PIN/lock/outbox/deletion paths (`node tests/hipaa_tests.js`)
+├── tests/hipaa_tests.js      # Node VM harness: PIN/lock/outbox/loading/deletion paths (`node tests/hipaa_tests.js`)
 ├── supabase_schema.sql       # Original DB schema dump, kept for reference
 ├── supabase/                 # Supabase CLI project (migrations, config)
 │   ├── config.toml
@@ -122,7 +122,8 @@ roundly/
 ## STANDING RULES FOR ALL SESSIONS
 
 - The app is a **single HTML file** — all CSS and JS is inline, no build step, no bundler. **Never split it into separate files** unless explicitly decided together as a deliberate refactor.
-- Before considering any edit to `index.html` done, validate balanced `{}` braces, `()` parens, and `<div>` tags (extract the inline script → `node --check`). If the edit touches PIN / lock / outbox / sign-out / deletion, also run `node tests/hipaa_tests.js` (20 tests).
+- Before considering any edit to `index.html` done, validate balanced `{}` braces, `()` parens, and `<div>` tags (extract the inline script → `node --check`). If the edit touches PIN / lock / outbox / sign-out / data loading / deletion, also run `node tests/hipaa_tests.js` (30 tests).
+- **Read whole tables with `fetchAllRows(table, uid)`, never a bare `select('*')`** — Supabase silently cuts any response off at 1,000 rows by default, which would drop a long-time user's newest visits.
 - The app is used by real clinicians for real patient data — test carefully before deploying.
 - Date strings must be built from LOCAL date parts (use the `toDateStr()` helper) — never `toISOString().slice(0,10)`, which is UTC and flips "today" to tomorrow after ~7-8 PM Eastern.
 - Address search must stay on Photon, not Nominatim (which bans autocomplete). Currently the public `photon.komoot.io` instance; the go-to-market plan replaces it with a self-hosted Photon (same API) — see HANDOFF.md.

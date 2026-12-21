@@ -1694,15 +1694,39 @@ window.addEventListener('offline',updateSyncBadge);
 // Row Level Security — we still filter by user_id here too for clarity
 // and so the same queries would be safe even if RLS were ever misconfigured.
 
+// Read EVERY row this user has in a table. Supabase silently caps a single
+// response (1,000 rows by default), so a plain select() on a long-time user's
+// visits would drop the newest ones with no error. Pages by id rather than by
+// offset so a row added or deleted mid-load can't make another get skipped.
+// `count` is the number of rows still matching from this page on, so whatever
+// the server's cap is, we stop only once a page covers all that remain.
+// All-or-nothing: any failed page returns an error, never a partial list.
+const LOAD_PAGE=1000;
+async function fetchAllRows(table,uid){
+  const rows=[];
+  let lastId=null;
+  for(;;){
+    let q=sb.from(table).select('*',{count:'exact'}).eq('user_id',uid);
+    if(lastId!=null) q=q.gt('id',lastId);
+    const {data,error,count}=await q.order('id',{ascending:true}).limit(LOAD_PAGE);
+    if(error) return {data:null,error};
+    rows.push(...data);
+    if(!data.length || (count!=null && data.length>=count)) return {data:rows,error:null};
+    lastId=data[data.length-1].id;
+  }
+}
+const byName=(a,b)=>String(a.name||'').localeCompare(String(b.name||''));
+let loadedForUid=null; // whose visits are in memory (see the failed-load guard)
+
 async function loadAllDataFromSupabase(){
   const uid = currentUser.id;
 
   const fetchAll = ()=>Promise.all([
-    sb.from('visits').select('*').eq('user_id',uid).order('id',{ascending:true}),
-    sb.from('extra_points').select('*').eq('user_id',uid).order('id',{ascending:true}),
-    sb.from('saved_patients').select('*').eq('user_id',uid).order('name',{ascending:true}),
+    fetchAllRows('visits',uid),
+    fetchAllRows('extra_points',uid),
+    fetchAllRows('saved_patients',uid),
     sb.from('user_settings').select('*').eq('user_id',uid).maybeSingle(),
-    sb.from('providers').select('*').eq('user_id',uid).order('name',{ascending:true})
+    fetchAllRows('providers',uid)
   ]);
 
   let [visitsRes, extraRes, patientsRes, settingsRes, providersRes] = await fetchAll();
@@ -1717,14 +1741,19 @@ async function loadAllDataFromSupabase(){
     [visitsRes, extraRes, patientsRes, settingsRes, providersRes] = await fetchAll();
   }
 
-  visits = (visitsRes.data||[]).map(r=>({
+  // A failed re-pull (dead zone, flaky signal) must not blank a day that's
+  // already on screen: keep this user's in-memory list and say so. Only ever
+  // keep it for the SAME account; otherwise start empty.
+  const keepOld = loadedForUid===uid;
+  if(!visitsRes.error||!keepOld) visits = (visitsRes.data||[]).map(r=>({
     id:r.id, num:r.num, name:r.name, addr:r.addr, date:r.date, time:r.time,
     dur:r.dur, type:r.type, cat:r.cat, notes:r.notes||'', status:r.status,
     phone:r.phone||'',
     pay: r.pay!=null ? Number(r.pay) : null, needsDetails: !!r.needs_details,
     coords: (r.lat!=null && r.lng!=null) ? {lat:r.lat,lng:r.lng} : null
   }));
-  extraPoints = (extraRes.data||[]).map(r=>({id:r.id,label:r.label,date:r.date,pts:Number(r.pts)}));
+  if(!extraRes.error||!keepOld) extraPoints = (extraRes.data||[]).map(r=>({id:r.id,label:r.label,date:r.date,pts:Number(r.pts)}));
+  if(!visitsRes.error) loadedForUid=uid;
   // If the saved_patients query failed, the empty in-memory list is a LIE —
   // opening a patient sheet would show blank notes over real DB data, and one
   // edit would overwrite them. Block notes writes until a clean load.
@@ -1735,10 +1764,10 @@ async function loadAllDataFromSupabase(){
     cat:r.cat||null, type:r.type||null, dur:r.dur!=null?Number(r.dur):null,
     notes:r.notes||'', providerIds:Array.isArray(r.provider_ids)?r.provider_ids:[],
     coords:(r.lat!=null&&r.lng!=null)?{lat:r.lat,lng:r.lng}:null
-  }));
+  })).sort(byName);
   providers = (providersRes && providersRes.data||[]).map(r=>({
     id:r.id, name:r.name, specialty:r.specialty||'', phone:r.phone||'', npi:r.npi||''
-  }));
+  })).sort(byName);
 
   if(settingsRes.data){
     const s=settingsRes.data;
@@ -1775,6 +1804,10 @@ async function loadAllDataFromSupabase(){
     settingsLoaded = !insErr;
   }
   document.getElementById('home-addr').value=homeCoords.label;
+  // Last, so it isn't overwritten by the patients/settings warnings above.
+  if(visitsRes.error||extraRes.error) showToast(keepOld
+    ? '⚠️ Couldn\'t refresh — showing your last loaded visits'
+    : '⚠️ Couldn\'t load your visits — check your connection and reopen the app');
   lastLoadAt=Date.now(); // refreshIfStale() uses this to decide when to re-pull
 }
 

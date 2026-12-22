@@ -35,10 +35,18 @@ for (const t of html.match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g) || []) {
   if (Buffer.from(t.split('.')[1], 'base64').toString().includes('service_role')) problems.push('index.html: contains a service_role key');
 }
 
+// 5. Pop-up messages must fade out when hidden. Sliding them off the top isn't
+// enough on an iPhone, where the safe area pushes them down over the clock.
+for (const c of ['toast', 'undo-bar']) {
+  const hidden = (html.match(new RegExp('^\\.' + c + '\\{([^}]*)\\}', 'm')) || [])[1] || '';
+  const shown = (html.match(new RegExp('^\\.' + c + '\\.show\\{([^}]*)\\}', 'm')) || [])[1] || '';
+  if (!/opacity:0/.test(hidden) || !/opacity:1/.test(shown)) problems.push(`index.html: .${c} must be invisible until .show`);
+}
+
 if (problems.length) { console.error('CHECK FAILED\n - ' + problems.join('\n - ')); process.exit(1); }
 console.log('Static checks passed');
 
-// 5. Behaviour tests, side by side.
+// 6. Behaviour tests, side by side.
 Promise.all(['hipaa_tests.js', 'error_tests.js', 'visits_tests.js', 'native_tests.js', 'offline_tests.js'].map(f => new Promise(done => {
   const p = spawn(process.execPath, [path.join(__dirname, f)]);
   let out = '';

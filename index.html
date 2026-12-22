@@ -1533,10 +1533,21 @@ async function initAuthFlow(){
   setupNativeSignIn();
   // Check for an existing session (returning user) or a fresh redirect back
   // from Google with a new session.
-  const { data: { session } } = await sb.auth.getSession();
-  if(session && session.user){
-    await onSignedIn(session.user);
+  // With no signal an expired login can't be renewed, and Supabase keeps trying
+  // for up to 30 seconds and then reports "no session", though the login is
+  // still good. Someone signed in on this device goes straight in; if the
+  // server later says the login really ended, SIGNED_OUT below takes over.
+  const known=storedUser();
+  if(known) showAppLoading();
+  const got=await Promise.race([
+    sb.auth.getSession().then(x=>x.data.session).catch(()=>null),
+    ...(known?[new Promise(done=>setTimeout(()=>done(null),2500))]:[])
+  ]);
+  const user=(got&&got.user)||(known&&storedUser());
+  if(user){
+    onSignedIn(user); // not awaited: the listener below must be on while data loads
   } else {
+    document.getElementById('app-loading-overlay').style.display='none';
     document.getElementById('signin-screen').style.display='flex';
     // A failed OAuth redirect lands back here with the reason in the URL
     // (hash or query) — show it instead of silently re-presenting the
@@ -1556,17 +1567,39 @@ async function initAuthFlow(){
   sb.auth.onAuthStateChange((event, session)=>{
     if(event==='SIGNED_IN' && session && session.user && !currentUser){
       setTimeout(()=>{ if(!currentUser) onSignedIn(session.user); },0);
-    } else if(event==='TOKEN_REFRESHED' && currentUser && visits.length===0){
+    } else if(event==='TOKEN_REFRESHED' && currentUser && (visits.length===0||usingCopy)){
       // Backstop: if the initial load came back empty because the access token
       // was stale, re-pull once the refreshed token arrives so her visits show
       // up on their own — no second manual refresh needed.
-      setTimeout(()=>{ loadAllDataFromSupabase().then(renderAll).catch(()=>{}); },0);
+      setTimeout(()=>{ lastLoadAt=0; refreshIfStale(); },0);
     } else if(event==='SIGNED_OUT'){
       currentUser=null;
+      purgeOfflineCopy();
+      document.getElementById('app-loading-overlay').style.display='none';
       document.getElementById('app').style.display='none';
       document.getElementById('signin-screen').style.display='flex';
     }
   });
+}
+
+function showAppLoading(){
+  document.getElementById('signin-screen').style.display='none';
+  document.getElementById('app-loading-overlay').style.display='flex';
+}
+// Supabase keeps the login under this name (its default for our project).
+const SESSION_KEY='sb-'+new URL(SUPABASE_URL).hostname.split('.')[0]+'-auth-token';
+function storedUser(){
+  const s=loadLocalPref(SESSION_KEY,null);
+  return s&&s.refresh_token&&s.user&&s.user.id ? s.user : null;
+}
+// Sign out of THIS device. Supabase leaves the login in place when it can't
+// reach the server, and a reload before it finishes does too, so the stored
+// login is removed here whatever happens.
+async function endSession(){
+  purgeOutboxLocal();
+  purgeOfflineCopy();
+  try{ await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(done=>setTimeout(done,4000))]); }catch(e){}
+  try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
 }
 
 function setupStaticUI(){
@@ -1646,6 +1679,10 @@ async function signInWithGoogle(){
   // effectively restarts and onAuthStateChange/getSession picks it up.
 }
 
+function buildFromSettings(){
+  applyTheme();applyAccent();buildAccentGrid();buildCatDropdown();buildTypeDropdown();buildSettingsRows();
+  updatePtsPreview();updateDateStripLabel();
+}
 async function onSignedIn(user){
   currentUser = {
     id: user.id,
@@ -1654,22 +1691,36 @@ async function onSignedIn(user){
     avatar: user.user_metadata?.avatar_url || null,
     provider: user.app_metadata?.provider==='apple' ? 'Apple' : 'Google'
   };
-  document.getElementById('signin-screen').style.display='none';
-  document.getElementById('app-loading-overlay').style.display='flex';
+  showAppLoading();
 
   loadOutbox(); // writes queued on a previous (offline) session, per user
-  await loadAllDataFromSupabase();
+  // In the iPhone app the day saved on the phone shows at once and the live
+  // data follows, so opening it never waits on signal.
+  const copy=await readOfflineCopy(user.id);
+  if(copy) applyOfflineCopy(copy);
+  const print=copy&&settingsPrint();
+  const load=loadAllDataFromSupabase();
+  // Supabase retries quietly for half a minute or more with no signal. Past
+  // 10 seconds the app opens, says so, and fills in when the load finishes.
+  const loaded=!copy&&await Promise.race([load.then(()=>true),new Promise(done=>setTimeout(()=>done(false),10000))]);
+  if(currentUser?.id!==user.id) return; // signed out while loading
+  if(!copy&&!loaded){ loadFailed=true; updateSyncBadge(); }
 
-  applyTheme();applyAccent();buildAccentGrid();buildCatDropdown();buildTypeDropdown();buildSettingsRows();
-  updatePtsPreview();updateDateStripLabel();
-
+  buildFromSettings();
   document.getElementById('app-loading-overlay').style.display='none';
   document.getElementById('app').style.display='flex';
 
   loadPinFromLocal();
   if(pinHash){ showLockScreen(); } else { appUnlocked=true; }
   renderAll();
-  flushOutbox(); // replay anything queued from a previous session
+  if(!loaded){
+    load.then(()=>{
+      if(currentUser?.id!==user.id) return;
+      if(settingsPrint()!==print) buildFromSettings();
+      renderAll();
+      flushOutbox();
+    }).catch(()=>{});
+  } else flushOutbox(); // replay anything queued from a previous session
   flushErrReports(); // and any error reports saved before sign-in
   // Home-screen shortcut deep links (manifest.json "shortcuts")
   const act=new URLSearchParams(location.search).get('action');
@@ -1868,7 +1919,9 @@ async function applyQueuedWrite(op){
   if(op.kind==='patient-upsert')
     return (await sb.from('saved_patients').upsert({user_id:uid,...op.row},{onConflict:'user_id,name'})).error;
   if(op.kind==='settings-upsert')
-    return await writeSettingsRow(); // replays the CURRENT in-memory settings — freshest wins
+    // The settings as they were changed. Not the ones in memory: after a
+    // restart those can be defaults, which would replace the real ones.
+    return op.row ? await writeSettingsRow(op.row) : null;
   return null; // unknown kind — drop it
 }
 function scheduleFlush(delay){
@@ -1888,8 +1941,10 @@ async function flushOutbox(){
       let err=null;
       try{ err=await applyQueuedWrite(op); }catch(e){ err=e; }
       if(!err){ outbox.shift(); flushed++; saveOutbox(); continue; }
-      op.attempts=(op.attempts||0)+1;
-      if(op.attempts>=10){
+      // Only the server saying no counts as a failed try. No signal, a server
+      // error or an expired login has no such code, and waits as long as it takes.
+      if(err.code&&!/^PGRST30/.test(err.code)) op.attempts=(op.attempts||0)+1;
+      if((op.attempts||0)>=10){
         // Ten failures smells like a permanent server rejection, not
         // connectivity — drop it rather than blocking the queue forever.
         outbox.shift(); saveOutbox();
@@ -1905,10 +1960,67 @@ async function flushOutbox(){
     lastLoadAt=0; refreshIfStale(); // pull the server's merged view back down
   }
 }
+// Changes made on this device that the server doesn't have yet must still show
+// after a load, or a visit marked Done with no signal comes back as not done.
+function applyOutboxToVisits(){
+  for(const op of outbox){
+    if(op.kind!=='visit-update'||!op.payload) continue;
+    const v=visits.find(x=>x.id===op.id); if(!v) continue;
+    const {needs_details,lat,lng,...rest}=op.payload;
+    Object.assign(v,rest);
+    if(needs_details!=null) v.needsDetails=!!needs_details;
+    if('lat' in op.payload) v.coords=(lat!=null&&lng!=null)?{lat,lng}:null;
+  }
+}
+
+// ─── THE DAY, SAVED ON THE PHONE (iPhone app only) ────────────────────────────
+// iOS closes apps in the background, often while Google Maps is open, so
+// Roundly can restart in a dead zone. This keeps the recent and coming visits
+// in the app's private storage: encrypted by iOS, and in the one folder left
+// out of iCloud backups (Apple forbids health information there). Doctors and
+// patient notes are not in it. Removed on every sign-out. The website keeps
+// nothing like this.
+const COPY_AT={path:'offline-copy.json',directory:'LIBRARY_NO_CLOUD'};
+const COPY_DAYS_BACK=62; // enough for this month's and last month's mileage and points
+let usingCopy=false;     // on screen is the saved copy, not a fresh load
+function saveOfflineCopy(){
+  const files=nativePlugin('Filesystem');
+  if(!files||!currentUser||loadedForUid!==currentUser.id||usingCopy) return;
+  const from=new Date(); from.setDate(from.getDate()-COPY_DAYS_BACK);
+  const since=toDateStr(from);
+  const data=JSON.stringify({v:1,uid:currentUser.id,at:Date.now(),
+    visits:visits.filter(v=>v.date>=since), extraPoints:extraPoints.filter(e=>e.date>=since),
+    settings:settingsLoaded?settingsRow():null});
+  files.writeFile({...COPY_AT,data,encoding:'utf8'}).catch(()=>{});
+}
+async function readOfflineCopy(uid){
+  const files=nativePlugin('Filesystem');
+  if(!files) return null;
+  try{
+    const c=JSON.parse((await files.readFile({...COPY_AT,encoding:'utf8'})).data);
+    if(c.v===1&&c.uid===uid&&Array.isArray(c.visits)&&Array.isArray(c.extraPoints)&&c.settings) return c;
+    purgeOfflineCopy(); // someone else's, or an older format
+  }catch(e){}
+  return null;
+}
+function applyOfflineCopy(c){
+  visits=c.visits; extraPoints=c.extraPoints;
+  applySettingsRow(c.settings);
+  document.getElementById('home-addr').value=homeCoords.label;
+  loadedForUid=currentUser.id; // a failed load keeps it on screen
+  usingCopy=true;
+  applyOutboxToVisits();
+}
+function purgeOfflineCopy(){
+  nativePlugin('Filesystem')?.deleteFile(COPY_AT).catch(()=>{});
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveOfflineCopy(); });
+
 function updateSyncBadge(){
   const el=document.getElementById('sync-badge'); if(!el) return;
   if(navigator.onLine===false){ el.textContent='📴 Offline'; el.className='sync-badge off'; el.style.display='inline-flex'; }
   else if(outbox.length){ el.textContent=`⏳ ${outbox.length} to sync`; el.className='sync-badge pending'; el.style.display='inline-flex'; }
+  else if(loadFailed){ el.textContent='📴 No connection'; el.className='sync-badge off'; el.style.display='inline-flex'; }
   else el.style.display='none';
 }
 // Refetch when the PWA comes back to the foreground with stale data.
@@ -1929,7 +2041,7 @@ async function refreshIfStale(){
   renderAll();
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') refreshIfStale(); });
-window.addEventListener('online',()=>{ updateSyncBadge(); flushOutbox(); });
+window.addEventListener('online',()=>{ updateSyncBadge(); if(outbox.length) flushOutbox(); else if(loadFailed) refreshIfStale(); });
 window.addEventListener('offline',updateSyncBadge);
 
 // ─── SUPABASE DATA LAYER ───────────────────────────────────────────────────────
@@ -1962,8 +2074,36 @@ async function fetchAllRows(table,uid){
 const byName=(a,b)=>String(a.name||'').localeCompare(String(b.name||''));
 let loadedForUid=null; // whose visits are in memory (see the failed-load guard)
 
+let loadFailed=false, loadRetry=null;
+function applySettingsRow(s){
+  catPoints = {...DEFAULT_POINTS, ...(s.cat_points||{})};
+  customCats = s.custom_cats||{};
+  customTypes = s.custom_types||{};
+  applyCustomCatsAndTypes();
+  weeklyTarget = Number(s.weekly_target)||DEFAULT_WEEKLY_TARGET;
+  payMode = s.pay_mode==='ppv' ? 'ppv' : 'salaried';
+  catPay = s.cat_pay||{};
+  // Null-guard: a row with missing coords must not poison haversine /
+  // routeKeyFor (which would take the whole Visits tab down with it).
+  homeCoords = (s.home_lat!=null && s.home_lng!=null)
+    ? {lat:s.home_lat, lng:s.home_lng, label:s.home_label||''}
+    : {lat:35.2271, lng:-80.8431, label:s.home_label||'Charlotte, NC'};
+  themeMode = s.theme_mode||'auto';
+  accentId = s.accent_id||'coral';
+}
+function settingsPrint(){ return JSON.stringify(settingsRow()); }
+
+function retryLoadSoon(){
+  loadRetry=setTimeout(async ()=>{
+    loadRetry=null;
+    await refreshIfStale();
+    if(loadFailed&&!loadRetry&&currentUser) retryLoadSoon(); // it waited, e.g. for an open form
+  },30000);
+}
+
+let loadStarted=0, loadApplied=0, statusSetAt=0;
 async function loadAllDataFromSupabase(){
-  const uid = currentUser.id;
+  const uid = currentUser.id, turn=++loadStarted, began=performance.now();
 
   const fetchAll = ()=>Promise.all([
     fetchAllRows('visits',uid),
@@ -1980,10 +2120,20 @@ async function loadAllDataFromSupabase(){
   // back null — which used to render as an EMPTY app, i.e. all past visits
   // appearing to vanish until a later manual refresh. Force a token refresh and
   // retry once so the data loads correctly the first time.
-  if(visitsRes.error){
+  // No point with no signal (errors from the server carry a code): that would
+  // only hold the screen for another 30 seconds.
+  if(visitsRes.error&&visitsRes.error.code){
     try{ await sb.auth.refreshSession(); }catch(e){}
     [visitsRes, extraRes, patientsRes, settingsRes, providersRes] = await fetchAll();
   }
+
+  // A visit marked Done while this was reading would flip back: read again.
+  if(!visitsRes.error&&statusSetAt>=began)
+    [visitsRes, extraRes, patientsRes, settingsRes, providersRes] = await fetchAll();
+
+  if(currentUser?.id!==uid) return; // signed out while this was loading
+  if(turn<loadApplied) return;      // a newer load already finished
+  loadApplied=turn;
 
   // A failed re-pull (dead zone, flaky signal) must not blank a day that's
   // already on screen: keep this user's in-memory list and say so. Only ever
@@ -1998,11 +2148,15 @@ async function loadAllDataFromSupabase(){
   }));
   if(!extraRes.error||!keepOld) extraPoints = (extraRes.data||[]).map(r=>({id:r.id,label:r.label,date:r.date,pts:Number(r.pts)}));
   if(!visitsRes.error) loadedForUid=uid;
+  if(!visitsRes.error&&!extraRes.error) usingCopy=false;
+  const failedBefore=loadFailed; // say it once, not on every retry
+  loadFailed=!!(visitsRes.error||extraRes.error||patientsRes.error||settingsRes.error);
+  applyOutboxToVisits();
   // If the saved_patients query failed, the empty in-memory list is a LIE —
   // opening a patient sheet would show blank notes over real DB data, and one
   // edit would overwrite them. Block notes writes until a clean load.
   patientsLoaded = !patientsRes.error;
-  if(patientsRes.error) showToast('⚠️ Couldn\'t load saved patients — refresh before editing notes');
+  if(patientsRes.error&&!failedBefore) showToast('⚠️ Couldn\'t load saved patients — refresh before editing notes');
   savedPatients = (patientsRes.data||[]).map(r=>({
     name:r.name, addr:r.addr, phone:r.phone||'',
     cat:r.cat||null, type:r.type||null, dur:r.dur!=null?Number(r.dur):null,
@@ -2014,21 +2168,8 @@ async function loadAllDataFromSupabase(){
   })).sort(byName);
 
   if(settingsRes.data){
-    const s=settingsRes.data;
-    catPoints = {...DEFAULT_POINTS, ...(s.cat_points||{})};
-    customCats = s.custom_cats||{};
-    customTypes = s.custom_types||{};
-    applyCustomCatsAndTypes();
-    weeklyTarget = Number(s.weekly_target)||DEFAULT_WEEKLY_TARGET;
-    payMode = s.pay_mode==='ppv' ? 'ppv' : 'salaried';
-    catPay = s.cat_pay||{};
-    // Null-guard: a row with missing coords must not poison haversine /
-    // routeKeyFor (which would take the whole Visits tab down with it).
-    homeCoords = (s.home_lat!=null && s.home_lng!=null)
-      ? {lat:s.home_lat, lng:s.home_lng, label:s.home_label||''}
-      : {lat:35.2271, lng:-80.8431, label:s.home_label||'Charlotte, NC'};
-    themeMode = s.theme_mode||'auto';
-    accentId = s.accent_id||'coral';
+    const unsent=outbox.find(o=>o.kind==='settings-upsert'&&o.row);
+    applySettingsRow(unsent?unsent.row:settingsRes.data);
     settingsLoaded = true;
   } else if(settingsRes.error){
     // Settings QUERY failed (expired token, flaky network). The in-memory
@@ -2037,7 +2178,7 @@ async function loadAllDataFromSupabase(){
     // whole-row upsert in saveUserSettings would overwrite their real
     // cat_points/custom_cats/cat_pay/home base with these defaults.
     settingsLoaded = false;
-    showToast('⚠️ Couldn\'t load your settings — refresh before changing them');
+    if(!failedBefore) showToast('⚠️ Couldn\'t load your settings — refresh before changing them');
   } else {
     // First-ever login — create their settings row with defaults
     const {error:insErr} = await sb.from('user_settings').insert({
@@ -2049,10 +2190,16 @@ async function loadAllDataFromSupabase(){
   }
   document.getElementById('home-addr').value=homeCoords.label;
   // Last, so it isn't overwritten by the patients/settings warnings above.
-  if(visitsRes.error||extraRes.error) showToast(keepOld
+  if((visitsRes.error||extraRes.error)&&!failedBefore) showToast(keepOld
     ? '⚠️ Couldn\'t refresh — showing your last loaded visits'
     : '⚠️ Couldn\'t load your visits — check your connection and reopen the app');
-  lastLoadAt=Date.now(); // refreshIfStale() uses this to decide when to re-pull
+  // refreshIfStale() uses this to decide when to re-pull. After a failure, the
+  // next return to the app tries again, and so does a timer: the phone often
+  // never announces that a weak signal came back.
+  clearTimeout(loadRetry); loadRetry=null;
+  if(loadFailed){ lastLoadAt=0; retryLoadSoon(); }
+  else { lastLoadAt=Date.now(); saveOfflineCopy(); }
+  updateSyncBadge();
 }
 
 // True only after this user's settings row has actually been read (or first-
@@ -2061,9 +2208,12 @@ let settingsLoaded=false;
 
 // Raw settings write, no guards — shared by saveUserSettings and the outbox
 // replay. Returns the Supabase error (null on success).
-async function writeSettingsRow(){
-  const {error} = await sb.from('user_settings').upsert({
-    user_id: currentUser.id,
+async function writeSettingsRow(row){
+  const {error} = await sb.from('user_settings').upsert({...(row||settingsRow()), user_id:currentUser.id, updated_at:new Date().toISOString()});
+  return error||null;
+}
+function settingsRow(){
+  return {
     cat_points: catPoints,
     custom_cats: customCats,
     custom_types: customTypes,
@@ -2074,10 +2224,8 @@ async function writeSettingsRow(){
     home_lat: homeCoords.lat,
     home_lng: homeCoords.lng,
     theme_mode: themeMode,
-    accent_id: accentId,
-    updated_at: new Date().toISOString()
-  });
-  return error||null;
+    accent_id: accentId
+  };
 }
 // Returns true (written), 'queued' (offline — will sync), or false (blocked).
 async function saveUserSettings(){
@@ -2088,9 +2236,11 @@ async function saveUserSettings(){
   }
   const error=await writeSettingsRow();
   if(error){
-    queueWrite({kind:'settings-upsert'});
+    queueWrite({kind:'settings-upsert',row:settingsRow()});
     return 'queued';
   }
+  // This write has everything, so an older queued one must not land on top.
+  if(outbox.some(o=>o.kind==='settings-upsert')){ outbox=outbox.filter(o=>o.kind!=='settings-upsert'); saveOutbox(); updateSyncBadge(); }
   return true;
 }
 
@@ -2302,13 +2452,11 @@ function forgotPin(){
   // Google account password, so "forgetting" it just means signing out of
   // this device. Your data is safe in your Google-linked account and will
   // be there again next time you sign in.
-  if(confirm('Forgot your PIN? You can sign out instead — your data is safely stored in your Google account and will be there when you sign back in. Sign out now?')){
-    pinHash=null;savePinToLocal();
-    setPinFails({n:0,until:0});
-    purgeOutboxLocal();
-    sb.auth.signOut();
-    hideLockScreen();
-    location.reload();
+  if(confirm('Forgot your PIN? You can sign out instead — your data is safely stored in your account and will be there when you sign back in. Sign out now?')){
+    const uid=currentUser?.id;
+    // The lock stays up until the login is gone: reloading any sooner would
+    // reopen the app signed in, with no PIN.
+    endSession().then(()=>{ try{ localStorage.removeItem('roundlyPinHash_'+uid); localStorage.removeItem('roundlyPinFails_'+uid); }catch(e){} location.reload(); });
   }
 }
 
@@ -2318,6 +2466,7 @@ function forgotPin(){
 // on this device. This remains useful as a personal export/portability
 // option (e.g. to keep an offline copy, or move data into a fresh account).
 async function downloadBackup(){
+  if(usingCopy||loadFailed){ showToast('📴 Not everything is loaded yet — back up when you have signal'); return; }
   const backup={
     _roundlyBackupVersion:4,
     exportedAt:new Date().toISOString(),
@@ -2488,12 +2637,11 @@ async function deleteMyAccount(){
   const uid=currentUser.id;
   const {error}=await sb.rpc('delete_my_account');
   if(error){ showToast('⚠️ Nothing was deleted — check your connection and try again'); return; }
-  purgeOutboxLocal();
   try{
     localStorage.removeItem('roundlyPinHash_'+uid);
     localStorage.removeItem(pinFailKey());
   }catch(e){}
-  await sb.auth.signOut({scope:'local'}).catch(()=>{}); // the login no longer exists on the server
+  await endSession();
   location.reload();
 }
 async function signOutOfApp(){
@@ -2502,8 +2650,7 @@ async function signOutOfApp(){
   // whatever couldn't sync is lost, but patient data must not stay on a device
   // the user is signing out of.
   try{ await flushOutbox(); }catch(e){}
-  purgeOutboxLocal();
-  await sb.auth.signOut();
+  await endSession();
   // Full reload guarantees no in-memory state (visits, patients, custom
   // category/type labels) carries over if a different person signs in next
   // on this same device.
@@ -3690,7 +3837,9 @@ async function setVisitStatus(id,next){
   if(!v) return;
   v.status=next;
   renderAll();
+  statusSetAt=performance.now();
   const {error}=await sb.from('visits').update({status:next}).eq('id',id).eq('user_id',currentUser.id);
+  statusSetAt=performance.now();
   if(error) queueWrite({kind:'visit-update',id,payload:{status:next}});
 }
 async function markDone(id){
@@ -4994,6 +5143,11 @@ function renderList(){
   const sorted=getSorted();
   const isToday=listSelectedDate===todayStr();
   if(!sorted.length){
+    // "No visits today" would be a lie when they simply didn't load
+    if(loadFailed&&loadedForUid!==currentUser?.id){
+      c.innerHTML=`<div class="empty-state tap" onclick="lastLoadAt=0;refreshIfStale()"><div class="empty-icon">📴</div><p><strong>Your visits haven't loaded yet.</strong><br>There's no connection right now. They'll appear when it's back, or tap here to try again.</p></div>`;
+      return;
+    }
     // Brand-new account (no visits anywhere yet) gets a welcome instead
     c.innerHTML=visits.length===0
       ? `<div class="empty-state tap" onclick="openAddPanel()" title="Add your first visit"><div class="empty-icon">👋</div><p><strong>Welcome to Roundly!</strong><br>Tap here or the <strong>+</strong> button to add your first patient visit — your route, mileage, and points build from there.</p></div>`

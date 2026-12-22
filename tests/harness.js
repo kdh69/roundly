@@ -27,7 +27,7 @@ const intervals = [];
 const ctx = {};
 
 Object.assign(ctx, {
-  console, TextEncoder, URL, URLSearchParams, JSON, Math, Date, Promise, Array, Object, Number, String, Boolean, RegExp, Map, Set, parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent,
+  console, performance, TextEncoder, URL, URLSearchParams, JSON, Math, Date, Promise, Array, Object, Number, String, Boolean, RegExp, Map, Set, parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent,
   crypto: require('crypto').webcrypto,
   setTimeout: (fn, ms) => setTimeout(fn, Math.min(ms || 0, 5)), // compress delays
   clearTimeout, setInterval: fn => { intervals.push(fn); return 0; }, clearInterval() {},

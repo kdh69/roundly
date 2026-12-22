@@ -39,7 +39,7 @@ if (problems.length) { console.error('CHECK FAILED\n - ' + problems.join('\n - '
 console.log('Static checks passed');
 
 // 5. Behaviour tests, side by side.
-Promise.all(['hipaa_tests.js', 'error_tests.js', 'visits_tests.js', 'native_tests.js'].map(f => new Promise(done => {
+Promise.all(['hipaa_tests.js', 'error_tests.js', 'visits_tests.js', 'native_tests.js', 'offline_tests.js'].map(f => new Promise(done => {
   const p = spawn(process.execPath, [path.join(__dirname, f)]);
   let out = '';
   p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d);

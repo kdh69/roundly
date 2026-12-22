@@ -37,7 +37,7 @@ Object.assign(ctx, {
     removeItem: k => { delete store[k]; },
   },
   navigator: { onLine: true, userAgent: 'test', language: 'en-US' },
-  location: { reload() {}, href: '', origin: 'https://roundly-app.netlify.app', search: '' },
+  location: { reload() {}, href: '', origin: 'https://roundly-app.netlify.app', protocol: 'https:', host: 'roundly-app.netlify.app', search: '' },
   history: { replaceState() {} },
   matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
   confirm: () => true, prompt: () => 'DELETE', alert() {},

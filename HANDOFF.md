@@ -12,6 +12,7 @@ Snapshot of where the app stands and everything still open, so any chat (or pers
 - **Offline verified 2026-12-21** in desktop Edge: the service worker installs, caches all 11 shell files, and the live app opens with no connection.
 - **Netlify is the only host.** A forgotten Vercel project (`roundly-liart.vercel.app`) was also publishing the repo without our 404 rules or security headers. It is paused; disconnect it from GitHub or delete it.
 - **Shipped since 2026-08-26 (not itemized below):** the Nov redesign (condensed header with progress ring, status-colored number bubbles, SVG line-icon nav, 13 accents), the **Labs tab** (16 hard-coded Atrium Health sites in `LAB_SITES` — Charlotte-only), and address-search hardening (parallel geocode ladder, outage reporting, Photon retry).
+- **Going back:** the app before the December 2026 redesign is the tag `before-redesign` (`git show before-redesign:index.html`). Its dark Street map is broken: that map provider now requires a key.
 - **Real production app** used daily by Bre (home health RN). Test carefully; no reckless changes.
 - ⚠️ **The git history is tangled** from multiple parallel Claude chats working the same single `index.html` — commit *order* in `git log` does **not** reliably reflect chronology, and one chat's commit can sweep another's uncommitted edits (it happened once: the sort-dropdown work landed inside commit `4ae1c97 "Fix past visits vanishing…"`). **Trust the working tree / a quick feature grep over the git log.** Verify features by reading the current file, not by reading commit messages.
 - **Go-to-market is the active thread.** Kyle wants to sell Roundly. Code-side HIPAA hardening is done; what remains is vendor/infra + paperwork (see "Go-to-market" below). That list is the most important thing in this file.
@@ -36,7 +37,7 @@ In order. Details for the HIPAA items are under "Go-to-market / HIPAA" below.
 9. **Name and domain.** Another product called Roundly (hospital management) is at `roundly.vercel.app`. Do a trademark check before buying a domain or listing in an app store. A domain change touches the OAuth redirect, the CSP and the origin pinned in `npi.js`.
 
 **Then, to charge money**
-10. Billing (Stripe, trial, limits enforced in the database), sign-in beyond Google, onboarding (home base, discipline, point values), and full account deletion through a server function.
+10. Billing (Stripe, trial, limits enforced in the database), sign-in beyond Google, and onboarding (home base, discipline, point values). In the iPhone app Apple requires its own in-app purchase for subscriptions sold to individuals.
 11. Remove Charlotte assumptions: the Labs tab is 16 hard-coded Atrium sites, and the default home base is Charlotte.
 12. Privacy policy, terms, support contact, and the paperwork below.
 
@@ -56,9 +57,9 @@ Everything below is in production `main`.
 - **Share-sheet export** — `navigator.share` on mobile, `.txt` download on desktop.
 - **Saved-patient defaults** — repeat patient auto-fills address + category + type + duration (+ pay rate) from history (`applyPatientDefaults()`).
 - **Next-stop hero card** — big "Next stop" card atop today's list with Navigate + Mark-done; "Route done" strip when complete.
-- **Quick add** — ⚡ FAB captures name + address fast; visit flagged `needs_details` with a chip + tap-to-complete nudge until finished (`openQuickAddPanel()`, `applyQuickMode()`).
+- **Quick add** — the + in the tab bar captures name + address fast; visit flagged `needs_details` until finished (`openQuickAddPanel()`, `applyQuickMode()`).
 - **Delete + undo** — no blocking confirm; delete is instant with a 6s Undo bar (`showUndoToast`, `restoreDeletedVisit`).
-- **Bigger tap targets** + **sort dropdown** + **FAB fix** (add FABs are Visits-only, un-stacked, list has bottom padding).
+- **Bigger tap targets**; the floating add buttons were replaced by the + in the tab bar (2026-12).
 
 **Shipped by the parallel "Phase" / feature chats:**
 - **Drive Mode** — full-screen, one-stop-at-a-time hands-free view; Navigate/Text/Call + Confirm/Done/Skip, auto-advance, swipe between stops, **live arrival detection** (`watchPosition` → `driveWatchId`/`onDrivePos`).
@@ -74,7 +75,7 @@ Everything below is in production `main`.
 - **PIN** — salted SHA-256 via WebCrypto (`hashPin`/`pinMatches`); old `simpleHash` values (`h…`) verify once and are transparently upgraded to `s…` on the next successful unlock; 5 misses → doubling lockout 30s→8m cap (`getPinFails`/`setPinFails`, localStorage `roundlyPinFails_<uid>`).
 - **Idle re-lock** — with a PIN set, re-locks after 15 min without interaction or on return to foreground after 15+ min (`maybeIdleLock`, `IDLE_LOCK_MS`). **Never fires while `driveIsOpen()`.** No PIN → no change.
 - **Outbox purge** — `purgeOutboxLocal()` runs on every sign-out path (Settings sign-out after a best-effort `flushOutbox()`, forgot-PIN, data deletion). The outbox holds patient names/addresses/notes in plain localStorage while a session is live.
-- **Delete all my data** — Settings → Account (`deleteAllMyData()`): confirm + type `DELETE`, deletes the user's rows from `visits`, `extra_points`, `saved_patients`, `providers`, `user_settings`, clears local PIN/outbox, signs out. The auth user itself can't be deleted client-side (needs service role) — a re-sign-in simply starts empty.
+- **Delete my account and data** — Settings → Account (`deleteMyAccount()`): confirm + type `DELETE`; the `delete_my_account()` database function removes the login and everything it owns in one step.
 
 ---
 
@@ -119,24 +120,11 @@ What's still open, in order:
 11. **Quick-add ease-of-use workshop (the big one).** The `needs_details` foundation is shipped; open design decisions to make *with her*: should quick-adding a **known** saved patient skip the flag? Should `needs_details` visits **count toward** weekly points/pay before completion (currently yes, at the placeholder category)? Capture-from-notification shortcuts; truly optional type/category vs placeholder-defaulted.
 12. **Verify Drive Mode arrival detection in the field** before building anything new there.
 
-### Platform / packaging — "make it an iPhone app" (DIRECTION CHOSEN 2026-08-26; no code started)
+### iPhone app (built 2026-12-21, repo `kdh69/roundly-ios`)
 
-The app is already an installable, offline-capable PWA — `sw.js`, `manifest.json` (`display: standalone`), `apple-mobile-web-app-*` meta, all icons. **Bre already runs it as an installed PWA (Add to Home Screen).** So the base route is done; the question was whether to go native.
+The Xcode project exists: Capacitor 9, bundling this repo's `index.html`. Its README holds the setup steps, what was tested and what was not, and the App Store checklist. Expo and a native rewrite were rejected: both mean rewriting the app.
 
-**Decision (Kyle, 2026-08-26):** pursue a **Capacitor wrapper → TestFlight**, for two reasons — (a) Kyle wants the real iOS-pipeline reps (his Apple Developer account was just approved; he's already shipped one Xcode app + one Expo app to learn), and (b) some features are genuinely better native, chiefly **Drive Mode** (screen keep-awake + real background GPS, which Safari throttles/kills). Distribution target is **TestFlight**, not the public App Store — this is for Bre to use/test as a real app, and the HIPAA items above block a public listing anyway.
-
-**Expo was explicitly rejected** for Roundly: Expo/React Native means rewriting the whole single-file app in RN components. **Capacitor wraps the existing `index.html` unchanged** — the correct tool here. (Kyle's Expo app is a separate learning exercise, not Roundly.)
-
-Agreed architecture when the work starts:
-- **Separate `roundly-ios/` folder or repo** — do NOT drop `package.json` + `ios/` into the app repo root: Netlify auto-deploys that repo and a `package.json` can make it start running a build. Keeping the wrapper separate also respects the "single `index.html`, no build step" rule for the web app.
-- **Bundle `index.html` locally** (Capacitor `webDir: www`), NOT `server.url` → Netlify. Local bundling is where native plugins (keep-awake, geolocation) behave, works fully offline, and is the more instructive rep. Trade-off: pushing web changes into the app is a `npx cap copy && npx cap sync` + re-upload, not automatic. (`server.url` pointed at Netlify would auto-update but complicates native plugins and reads as "just a website" to App Review — fine only for TestFlight if we later want auto-update.)
-- **Native plugins:** `@capacitor/keep-awake` (wire into `enterDriveMode`/`exitDriveMode`), `@capacitor/geolocation` (background GPS for arrival detection). Add the location + background-mode capabilities and Info.plist usage strings (`NSLocationWhenInUseUsageDescription`, `NSLocationAlwaysAndWhenInUseUsageDescription`) in Xcode.
-- **Google OAuth:** the Supabase OAuth redirect must resolve back inside the WKWebView. Verify the redirect (`roundly-app.netlify.app/**`) completes in the native shell; a custom URL scheme / `ASWebAuthenticationSession` tweak may be needed. **Test this first — it's the most likely breakage.**
-- **TestFlight realities:** builds expire ~90 days (re-upload to refresh); invite Bre as an internal/external tester; each native-code change needs a new Archive + upload.
-
-**Rough flow:** `npm i @capacitor/core @capacitor/cli @capacitor/ios @capacitor/keep-awake @capacitor/geolocation` → `npx cap init Roundly app.roundly.mobile --web-dir=www` → copy `index.html`+`vendor/`+`manifest.json` into `www/` → `npx cap add ios` → `npx cap sync ios` → `npx cap open ios` → set signing team → Archive → TestFlight.
-
-**No code started.** Next session can scaffold `roundly-ios/` (config + `www/` copy + keep-awake wired into Drive Mode + Info.plist strings) on request. A full native rewrite remains **not recommended**.
+Left out on purpose: **background GPS.** Arrival detection runs while Roundly is on screen and picks up again when she comes back from Google Maps. Background tracking draws extra App Review scrutiny, so add it only if Bre misses it.
 
 ### Code cleanups (small, safe)
 13. **Map-view direction button label** — the Map controls button still reads "🕐 Earliest first" vs the list's "🕐 Earliest"; shorten to match.

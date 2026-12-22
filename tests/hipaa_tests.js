@@ -123,13 +123,17 @@ const { ctx, els, store, run, ok, finish, crash } = require('./harness');
   ok(run(`visits.length`) === 0, "never keeps one account's visits for another account");
   run(`currentUser.id='user-abc'`);
   failOn = () => false;
-  run(`sb.from=()=>({delete:()=>({eq:async()=>({error:null})})})`);
 
   console.log('Delete all data');
   run(`pinHash='sxx'; appUnlocked=true;`);
   store['roundlyPinHash_user-abc'] = 'sxx';
   store['roundlyOutbox_user-abc'] = '[{"kind":"x"}]';
-  await run(`deleteAllMyData()`);
+  run(`sb.rpc=async()=>({error:{message:'offline'}})`);
+  await run(`deleteMyAccount()`);
+  ok('roundlyPinHash_user-abc' in store, 'a failed deletion leaves the phone as it was');
+  run(`globalThis.rpcs=[]; sb.rpc=async(...a)=>{rpcs.push(a);return {error:null}}`);
+  await run(`deleteMyAccount()`);
+  ok(run(`JSON.stringify(rpcs)`) === '[["delete_my_account"]]', 'the server deletes the login and its rows in one call');
   ok(!('roundlyOutbox_user-abc' in store), 'outbox gone after account wipe');
   ok(!('roundlyPinHash_user-abc' in store), 'pin hash gone after account wipe');
 

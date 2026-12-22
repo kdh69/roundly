@@ -142,6 +142,7 @@ html,body{height:100%;font-family:'Nunito',-apple-system,BlinkMacSystemFont,'Seg
 .signin-sub{font-size:13px;opacity:0.8;margin-bottom:36px;text-align:center;max-width:280px;line-height:1.5}
 .signin-google-btn{width:100%;max-width:300px;padding:13px;border-radius:var(--radius-xl);border:none;background:white;color:#1C2833;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,0.2)}
 .signin-google-btn:active{transform:scale(0.98)}
+.signin-apple-btn{background:#000;color:#fff;margin-top:12px}
 .signin-google-icon{width:20px;height:20px;flex-shrink:0}
 .signin-loading{margin-top:20px;font-size:13px;opacity:0.8;display:none}
 .signin-loading.show{display:block}
@@ -755,14 +756,18 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 <div id="signin-screen">
   <div class="signin-logo">🔄</div>
   <div class="signin-title">Roundly</div>
-  <div class="signin-sub">Sign in with Google to save your visits, patients, and points securely — your data stays private to your account.</div>
+  <div class="signin-sub">Sign in to save your visits, patients, and points securely — your data stays private to your account.</div>
   <button class="signin-google-btn" onclick="signInWithGoogle()">
     <svg class="signin-google-icon" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.4-6.4C35.6 3 30.1 1 24 1 14.6 1 6.5 6.3 2.5 14.1l7.5 5.8C12 14.1 17.5 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.4 5.7c4.3-4 6.8-9.9 6.8-17.4z"/><path fill="#FBBC05" d="M10 19.9 2.5 14.1A23 23 0 0 0 1 24c0 3.6.9 7 2.4 9.9l7.6-5.9A14 14 0 0 1 10 24c0-1.4.2-2.8.5-4.1z"/><path fill="#34A853" d="M24 47c6.1 0 11.6-2 15.4-5.5l-7.4-5.7c-2 1.4-4.7 2.3-8 2.3-6.5 0-12-4.6-13.9-10.7l-7.6 5.9C6.5 41.7 14.6 47 24 47z"/></svg>
     Sign in with Google
   </button>
+  <button class="signin-google-btn signin-apple-btn" id="signin-apple-btn" style="display:none" onclick="signInWithApple()">
+    <svg class="signin-google-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 12.54c-.03-2.6 2.12-3.85 2.22-3.91-1.21-1.77-3.09-2.01-3.76-2.04-1.6-.16-3.12.94-3.94.94-.81 0-2.07-.92-3.4-.89-1.75.03-3.36 1.02-4.26 2.58-1.82 3.15-.47 7.82 1.3 10.38.87 1.25 1.9 2.66 3.26 2.61 1.31-.05 1.8-.85 3.38-.85 1.58 0 2.02.85 3.4.82 1.41-.03 2.3-1.28 3.16-2.54.99-1.45 1.4-2.86 1.43-2.93-.03-.01-2.75-1.05-2.79-4.17zM14.45 4.88c.72-.87 1.2-2.09 1.07-3.3-1.03.04-2.29.69-3.03 1.56-.67.77-1.25 2.01-1.09 3.19 1.15.09 2.33-.58 3.05-1.45z"/></svg>
+    Sign in with Apple
+  </button>
   <div class="signin-loading" id="signin-loading">Connecting to Google…</div>
   <div class="signin-error" id="signin-error"></div>
-  <div class="signin-footer">Each Google account gets its own private data. Nothing is shared between users.</div>
+  <div class="signin-footer">Each account gets its own private data. Nothing is shared between users.</div>
 </div>
 
 <!-- APP LOADING OVERLAY (shown briefly while data loads after sign-in) -->
@@ -1174,7 +1179,7 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
   <div class="settings-section">
     <div class="settings-section-title">Share this app</div>
     <div class="share-box">
-      <p>Send a colleague the link — they sign in with their own Google account and get their own private data. Nothing of yours is ever visible to them.</p>
+      <p>Send a colleague the link — they sign in with their own account and get their own private data. Nothing of yours is ever visible to them.</p>
       <div style="display:flex;align-items:center;gap:8px">
         <input type="text" class="form-input" value="https://roundly-app.netlify.app" readonly style="font-size:13px" onclick="this.select()">
         <button class="btn-set" onclick="copyAppLink()">Copy</button>
@@ -1254,12 +1259,13 @@ function scrubErrText(text){
 function scrubErrStack(stack){
   const frames=[]; let ours=false;
   for(const line of String(stack||'').split('\n')){
-    const m=line.match(/^\s*(?:at\s+)?(?:async\s+)?([^\s@(]*)[^@(]*?[@(]?\s*(https?:\/\/[^\s)]+?):(\d+):(\d+)\)?\s*$/);
+    const m=line.match(/^\s*(?:at\s+)?(?:async\s+)?([^\s@(]*)[^@(]*?[@(]?\s*((?:https?|capacitor):\/\/[^\s)]+?):(\d+):(\d+)\)?\s*$/);
     if(!m) continue;
     let where='other:';
     try{
       const u=new URL(m[2]);
-      if(u.origin===location.origin){ ours=true; const v=u.pathname.match(/^\/vendor\/([a-z]+)\//); where=v?v[1]+':':''; }
+      if(u.protocol===location.protocol&&u.host===location.host){ // not .origin: it is "null" for the app's capacitor:// pages
+        ours=true; const v=u.pathname.match(/^\/vendor\/([a-z]+)\//); where=v?v[1]+':':''; }
     }catch(e){}
     const fn=(m[1].match(/[A-Za-z_$][\w$]*/g)||[]).filter(errIsCode).join('.')||'?';
     frames.push(`${fn}@${where}${m[3]}:${m[4]}`);
@@ -1271,8 +1277,8 @@ function errPlatform(){
   const ua=navigator.userAgent||'';
   const v=ua.match(/(?:iPhone )?OS (\d+)[_\d]* like Mac/), a=ua.match(/Android (\d+)/);
   const os=v?'iOS '+v[1]:a?'Android '+a[1]:/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':'other';
-  let app=false; try{ app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches; }catch(e){}
-  return os+(app?' app':' browser');
+  let app=isNativeApp(); try{ app=app||navigator.standalone===true||matchMedia('(display-mode: standalone)').matches; }catch(e){}
+  return os+(isNativeApp()?' App Store':app?' app':' browser');
 }
 // Which deploy this is: first 8 hex of the script's SHA-256. `node
 // tests/version.js <version>` turns it back into a commit.
@@ -1445,7 +1451,62 @@ function todayStrInit(){return toDateStr(new Date())}
 // from the Row Level Security policies on the database tables themselves.
 const SUPABASE_URL = 'https://wxhjfeorwwvruibuvgta.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind4aGpmZW9yd3d2cnVpYnV2Z3RhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE5MzQ2MTEsImV4cCI6MjA5NzUxMDYxMX0.rQNUX3j7LwPD4Dhdqg5DIaLHnsCwc0bC_9ejwkJH77U';
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {global:{fetch:sbFetch}});
+
+// ─── IPHONE APP BRIDGE ────────────────────────────────────────────────────────
+// The App Store build (the separate roundly-ios project) bundles this same file
+// inside a Capacitor shell. Everything that has to differ there goes through
+// these helpers; in a browser they fall through to the normal web behaviour.
+const SITE_URL='https://roundly-app.netlify.app';
+const NATIVE_AUTH_URL='app.roundly.mobile://signed-in'; // must match Info.plist and Supabase's redirect list
+function isNativeApp(){ try{ return !!window.Capacitor?.isNativePlatform?.(); }catch(e){ return false; } }
+function nativePlugin(name){ return isNativeApp() ? window.Capacitor.Plugins?.[name] : undefined; }
+
+// Location. The web API inside the shell asks twice (iOS, then "localhost").
+function geoAvailable(){ return !!(nativePlugin('Geolocation')||navigator.geolocation); }
+function geoNow(ok,fail,opts){
+  const g=nativePlugin('Geolocation');
+  if(g) g.getCurrentPosition(opts).then(ok,fail); else navigator.geolocation.getCurrentPosition(ok,fail,opts);
+}
+function geoWatch(ok,opts){
+  const g=nativePlugin('Geolocation');
+  return g ? g.watchPosition(opts,pos=>{ if(pos&&pos.coords) ok(pos); }) : navigator.geolocation.watchPosition(ok,()=>{},opts);
+}
+function geoStop(id){
+  const g=nativePlugin('Geolocation');
+  if(g) Promise.resolve(id).then(i=>g.clearWatch({id:i})).catch(()=>{}); else navigator.geolocation.clearWatch(id);
+}
+
+// Hand the user a file: a download in a browser, the share sheet in the app
+// (downloads don't exist there). The app's temporary copy is removed as soon as
+// the sheet closes, since these files hold patient details. Resolves false if
+// nothing was saved.
+async function saveFile(name,type,text){
+  const files=nativePlugin('Filesystem'), share=nativePlugin('Share');
+  if(!files||!share){
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([text],{type}));
+    a.download=name;
+    a.click();
+    return true;
+  }
+  const where={path:name,directory:'CACHE'};
+  try{
+    const {uri}=await files.writeFile({...where,data:text,encoding:'utf8'});
+    await share.share({files:[uri]});
+    return true;
+  }catch(e){
+    if(!/cancel/i.test(e?.message||'')) showToast('⚠️ Could not save the file — try again');
+    return false;
+  }finally{ files.deleteFile(where).catch(()=>{}); }
+}
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  global:{fetch:sbFetch},
+  // In the app, sign-in finishes in a separate browser sheet and returns
+  // through a link that other apps could claim. PKCE makes that link useless
+  // to anyone but the app that started the sign-in.
+  ...(isNativeApp()?{auth:{flowType:'pkce',detectSessionInUrl:false}}:{})
+});
 
 // ─── TILE CONFIG ──────────────────────────────────────────────────────────────
 const TILES = {
@@ -1463,12 +1524,13 @@ document.addEventListener('DOMContentLoaded', initAuthFlow);
 // Offline app shell (sw.js): caches index.html + CDN libs so the app still
 // OPENS in a cell dead zone. Data reads/writes stay online-only — the outbox
 // below covers writes that fail mid-route.
-if('serviceWorker' in navigator){
+if('serviceWorker' in navigator && !isNativeApp()){ // the app's files are already on the phone
   window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
 }
 
 async function initAuthFlow(){
   setupStaticUI();
+  setupNativeSignIn();
   // Check for an existing session (returning user) or a fresh redirect back
   // from Google with a new session.
   const { data: { session } } = await sb.auth.getSession();
@@ -1489,14 +1551,16 @@ async function initAuthFlow(){
     }
   }
   // Keep listening in case auth state changes later (sign out elsewhere, token refresh, etc.)
-  sb.auth.onAuthStateChange(async (event, session)=>{
+  // Supabase holds its session lock while this callback runs, so a database read
+  // awaited in here waits on itself forever. Data loads start after it returns.
+  sb.auth.onAuthStateChange((event, session)=>{
     if(event==='SIGNED_IN' && session && session.user && !currentUser){
-      await onSignedIn(session.user);
+      setTimeout(()=>{ if(!currentUser) onSignedIn(session.user); },0);
     } else if(event==='TOKEN_REFRESHED' && currentUser && visits.length===0){
       // Backstop: if the initial load came back empty because the access token
       // was stale, re-pull once the refreshed token arrives so her visits show
       // up on their own — no second manual refresh needed.
-      try{ await loadAllDataFromSupabase(); renderAll(); }catch(e){}
+      setTimeout(()=>{ loadAllDataFromSupabase().then(renderAll).catch(()=>{}); },0);
     } else if(event==='SIGNED_OUT'){
       currentUser=null;
       document.getElementById('app').style.display='none';
@@ -1517,13 +1581,58 @@ function setupStaticUI(){
   updateDateStripLabel();
 }
 
-async function signInWithGoogle(){
-  document.getElementById('signin-loading').classList.add('show');
+function signInBusy(who){
+  const el=document.getElementById('signin-loading');
+  el.textContent=`Connecting to ${who}…`;
+  el.classList.add('show');
   document.getElementById('signin-error').classList.remove('show');
-  const { error } = await sb.auth.signInWithOAuth({
+}
+function signInStopped(message){
+  document.getElementById('signin-loading').classList.remove('show');
+  const el=document.getElementById('signin-error');
+  el.textContent=message?'Sign-in failed: '+message:'';
+  el.classList.toggle('show',!!message);
+}
+function setupNativeSignIn(){
+  if(!isNativeApp()) return;
+  document.getElementById('signin-apple-btn').style.display='flex';
+  const app=nativePlugin('App'), browser=nativePlugin('Browser');
+  if(!app||!browser) return;
+  // Google signs in on a browser sheet over the app, then opens our link.
+  app.addListener('appUrlOpen',async ({url})=>{
+    if(!url||!url.startsWith(NATIVE_AUTH_URL)) return;
+    browser.close().catch(()=>{});
+    const q=new URLSearchParams(url.split('#')[0].split('?')[1]||'');
+    const code=q.get('code');
+    if(!code){ signInStopped(q.get('error_description')||'Google did not finish. Please try again.'); return; }
+    const {error}=await sb.auth.exchangeCodeForSession(code);
+    signInStopped(error&&error.message); // on success onAuthStateChange takes over
+  });
+  // Closing the sheet early must not leave "Connecting…" on the screen.
+  browser.addListener('browserFinished',()=>{ if(!currentUser) document.getElementById('signin-loading').classList.remove('show'); });
+}
+// App only. Apple requires a private sign-in choice next to Google's
+// (guideline 4.8). The nonce ties Apple's answer to this one attempt.
+async function signInWithApple(){
+  signInBusy('Apple');
+  try{
+    const nonce=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nonce));
+    const apple=await nativePlugin('AppleSignIn').signIn({nonce:[...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('')});
+    // Apple gives the name only the first time, so it is saved right away.
+    const {error}=await sb.auth.signInWithIdToken({provider:'apple',token:apple.identityToken,nonce});
+    if(error) throw error;
+    if(apple.name) sb.auth.updateUser({data:{full_name:apple.name}}).catch(()=>{});
+    signInStopped();
+  }catch(e){ signInStopped(e?.code==='CANCELED'?'':(e?.message||'Please try again.')); }
+}
+async function signInWithGoogle(){
+  signInBusy('Google');
+  const { data, error } = await sb.auth.signInWithOAuth({
     provider: 'google',
     options:{
-      redirectTo: window.location.href,
+      redirectTo: isNativeApp() ? NATIVE_AUTH_URL : window.location.href,
+      skipBrowserRedirect: isNativeApp(),
       // Always show Google's account picker so each person signs into their
       // OWN account. Without this, Google silently reuses whatever account is
       // already active in the browser — which is how a second person could
@@ -1531,11 +1640,8 @@ async function signInWithGoogle(){
       queryParams: { prompt: 'select_account' }
     }
   });
-  if(error){
-    document.getElementById('signin-loading').classList.remove('show');
-    document.getElementById('signin-error').textContent='Sign-in failed: '+error.message;
-    document.getElementById('signin-error').classList.add('show');
-  }
+  if(error){ signInStopped(error.message); return; }
+  if(isNativeApp()){ nativePlugin('Browser').open({url:data.url}).catch(()=>signInStopped('Could not open Google. Please try again.')); return; }
   // On success, the browser redirects to Google then back — execution
   // effectively restarts and onAuthStateChange/getSession picks it up.
 }
@@ -1545,7 +1651,8 @@ async function onSignedIn(user){
     id: user.id,
     name: user.user_metadata?.full_name || user.user_metadata?.name || user.email,
     email: user.email,
-    avatar: user.user_metadata?.avatar_url || null
+    avatar: user.user_metadata?.avatar_url || null,
+    provider: user.app_metadata?.provider==='apple' ? 'Apple' : 'Google'
   };
   document.getElementById('signin-screen').style.display='none';
   document.getElementById('app-loading-overlay').style.display='flex';
@@ -2006,6 +2113,7 @@ function applyTheme(){
   if(themeMode==='auto') effective=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
   if(effective==='dark') document.documentElement.setAttribute('data-theme','dark');
   else document.documentElement.removeAttribute('data-theme');
+  nativePlugin('SystemBars')?.setStyle({style:effective==='dark'?'DARK':'LIGHT'}).catch(()=>{}); // clock and battery stay readable
   document.querySelectorAll('.theme-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('theme-btn-'+themeMode)?.classList.add('active');
   if(leafletMap){
@@ -2209,7 +2317,7 @@ function forgotPin(){
 // your Google account — you don't NEED a manual backup to avoid losing data
 // on this device. This remains useful as a personal export/portability
 // option (e.g. to keep an offline copy, or move data into a fresh account).
-function downloadBackup(){
+async function downloadBackup(){
   const backup={
     _roundlyBackupVersion:4,
     exportedAt:new Date().toISOString(),
@@ -2220,12 +2328,7 @@ function downloadBackup(){
     // score 0 points in a fresh account.
     customCats,customTypes
   };
-  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download=`roundly_backup_${todayStr()}.json`;
-  a.click();
-  showToast('⬇️ Backup downloaded');
+  if(await saveFile(`roundly_backup_${todayStr()}.json`,'application/json',JSON.stringify(backup,null,2))) showToast('⬇️ Backup saved');
 }
 async function restoreBackup(evt){
   const file=evt.target.files[0];
@@ -2371,29 +2474,26 @@ function renderAccountArea(){
       </div>
       <button class="btn-signout" onclick="signOutOfApp()">Sign out</button>
     </div>
-    <div class="sync-note">✓ Signed in with Google. Your visits, patients, and settings are saved to your account and stay private — no one else can see them, and they'll be here if you sign in from a different device.</div>
-    <button class="btn-delete-data" onclick="deleteAllMyData()">🗑️ Delete all my data</button>`;
+    <div class="sync-note">✓ Signed in with ${currentUser.provider}. Your visits, patients, and settings are saved to your account and stay private — no one else can see them, and they'll be here if you sign in from a different device.</div>
+    <button class="btn-delete-data" onclick="deleteMyAccount()">🗑️ Delete my account and data</button>`;
 }
-// Permanent erasure of every row this account owns — required so a user (or a
-// departing customer) can destroy their data on demand. Double-confirmed, and
-// suggests a backup first. The Google sign-in itself is unaffected; a fresh
-// sign-in afterwards simply starts empty.
-async function deleteAllMyData(){
+// Permanent erasure of the login and every row it owns, in one database step
+// (delete_my_account(), see supabase/migrations): all of it goes or none does.
+// Double-confirmed, and suggests a backup first.
+async function deleteMyAccount(){
   if(!currentUser) return;
-  if(!confirm('Permanently delete ALL your Roundly data — visits, patients, doctors, extra points, and settings?\n\nThis cannot be undone. You may want to Backup first.')) return;
+  if(!confirm('Permanently delete your Roundly account and ALL its data — visits, patients, doctors, extra points, and settings?\n\nThis cannot be undone. You may want to Backup first.')) return;
   const typed=prompt('Type DELETE to confirm permanent deletion:');
   if((typed||'').trim().toUpperCase()!=='DELETE'){ showToast('Deletion cancelled'); return; }
   const uid=currentUser.id;
-  for(const t of ['visits','extra_points','saved_patients','providers','client_errors','user_settings']){
-    const {error}=await sb.from(t).delete().eq('user_id',uid);
-    if(error){ showToast('⚠️ Could not delete everything — check your connection and try again'); return; }
-  }
+  const {error}=await sb.rpc('delete_my_account');
+  if(error){ showToast('⚠️ Nothing was deleted — check your connection and try again'); return; }
   purgeOutboxLocal();
   try{
     localStorage.removeItem('roundlyPinHash_'+uid);
     localStorage.removeItem(pinFailKey());
   }catch(e){}
-  await sb.auth.signOut();
+  await sb.auth.signOut({scope:'local'}).catch(()=>{}); // the login no longer exists on the server
   location.reload();
 }
 async function signOutOfApp(){
@@ -2932,7 +3032,7 @@ async function npiSearch(query){
   if(parts.length===1){ params.set('last_name', wild(parts[0])); }
   else { params.set('first_name', wild(parts[0])); params.set('last_name', wild(parts[parts.length-1])); }
   params.set('limit','15');
-  const res=await fetch('/.netlify/functions/npi?'+params.toString());
+  const res=await fetch((isNativeApp()?SITE_URL:'')+'/.netlify/functions/npi?'+params.toString());
   if(!res.ok) throw new Error('npi '+res.status);
   const data=await res.json();
   return (data.results||[]).map(r=>{
@@ -3859,9 +3959,12 @@ let driveIndex=0, driveDate=null;
 // 18.4). The OS auto-releases on background — re-acquired on return.
 let wakeLock=null;
 async function acquireWakeLock(){
+  const awake=nativePlugin('KeepAwake');
+  if(awake){ awake.keepAwake().catch(()=>{}); return; }
   try{ if('wakeLock' in navigator) wakeLock=await navigator.wakeLock.request('screen'); }catch(e){}
 }
 function releaseWakeLock(){
+  nativePlugin('KeepAwake')?.allowSleep().catch(()=>{});
   try{ if(wakeLock){ wakeLock.release(); wakeLock=null; } }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{
@@ -3873,13 +3976,13 @@ document.addEventListener('visibilitychange',()=>{
 // location permission is denied.
 let driveWatchId=null, driveArrivedFor=null;
 function startDriveWatch(){
-  if(!('geolocation' in navigator)||driveWatchId!=null) return;
+  if(!geoAvailable()||driveWatchId!=null) return;
   try{
-    driveWatchId=navigator.geolocation.watchPosition(onDrivePos,()=>{},{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
+    driveWatchId=geoWatch(onDrivePos,{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
   }catch(e){}
 }
 function stopDriveWatch(){
-  if(driveWatchId!=null){ try{navigator.geolocation.clearWatch(driveWatchId);}catch(e){} driveWatchId=null; }
+  if(driveWatchId!=null){ try{geoStop(driveWatchId);}catch(e){} driveWatchId=null; }
   driveArrivedFor=null;
 }
 function onDrivePos(pos){
@@ -4718,7 +4821,7 @@ function initOrRefreshLabs(){
 }
 function locateForLabs(userAsked){
   const btn=document.getElementById('labs-locate-btn');
-  if(!navigator.geolocation){
+  if(!geoAvailable()){
     if(userAsked) showToast('Location isn’t available on this device');
     return;
   }
@@ -4727,7 +4830,7 @@ function locateForLabs(userAsked){
   const lbl=document.getElementById('labs-origin-lbl');
   if(lbl&&(!labsOrigin||labsOrigin.src!=='gps')) lbl.textContent='Finding your location…';
   const done=()=>{labsLocating=false; if(btn){btn.disabled=false;btn.textContent='📍 Locate me';}};
-  navigator.geolocation.getCurrentPosition(pos=>{
+  geoNow(pos=>{
     done();
     const moved=!labsOrigin||labsOrigin.src!=='gps'||haversine(labsOrigin,{lat:pos.coords.latitude,lng:pos.coords.longitude})>0.5;
     labsOrigin={lat:pos.coords.latitude,lng:pos.coords.longitude,src:'gps'};
@@ -5131,6 +5234,11 @@ function exportSummary(){
   // the summary is one tap from where it needs to go. Desktop keeps the .txt
   // download — gate on user agent, since navigator.share also exists on
   // desktop Chrome/Edge where a download is the expected behavior.
+  const share=nativePlugin('Share');
+  if(share){
+    share.share({title:`Roundly — ${listSelectedDate}`, text:txt}).then(()=>showToast('📄 Shared!')).catch(()=>{});
+    return;
+  }
   const isMobile=/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
   if(isMobile && navigator.share){
     navigator.share({title:`Roundly — ${listSelectedDate}`, text:txt})
@@ -5147,7 +5255,7 @@ function exportSummary(){
 // Distances are straight-line estimates (same basis as the app's offline
 // fallback) and labeled as such; addresses only, no patient names.
 function mileageRate(){ return Number(loadLocalPref('roundlyMileRate',''))||0; }
-function exportMileageLog(){
+async function exportMileageLog(){
   const ref=new Date(listSelectedDate+'T12:00:00');
   const y=ref.getFullYear(), m=ref.getMonth();
   const monthName=ref.toLocaleDateString('en-US',{month:'long',year:'numeric'});
@@ -5181,16 +5289,10 @@ function exportMileageLog(){
   csv+=`Total,,,${total.toFixed(1)},\r\n`;
   const rate=mileageRate();
   if(rate) csv+=`Reimbursement @ $${rate.toFixed(2)}/mi,,,${fmtMoney(total*rate).slice(1)},\r\n`;
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download=`roundly_mileage_${y}-${String(m+1).padStart(2,'0')}.csv`;
-  a.click();
-  showToast(`🧾 Mileage log for ${monthName} exported`);
+  if(await saveFile(`roundly_mileage_${y}-${String(m+1).padStart(2,'0')}.csv`,'text/csv',csv)) showToast(`🧾 Mileage log for ${monthName} exported`);
 }
-function downloadSummaryTxt(txt){
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));
-  a.download=`roundly_${listSelectedDate}.txt`;a.click();
-  showToast('📄 Exported!');
+async function downloadSummaryTxt(txt){
+  if(await saveFile(`roundly_${listSelectedDate}.txt`,'text/plain',txt)) showToast('📄 Exported!');
 }
 
 // ─── PANELS ───────────────────────────────────────────────────────────────────

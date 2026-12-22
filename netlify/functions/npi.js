@@ -7,20 +7,24 @@
 //
 // Client calls: /.netlify/functions/npi?last_name=cowan&state=NC&city=Charlotte
 
-// Only the app itself should call this proxy from a browser. Pinning the origin
+// Only the app itself should call this proxy: the website, or the iPhone app
+// (whose pages live at capacitor://localhost). Pinning the origins
 // (rather than '*') stops other sites from using it as a free, keyless NPPES
 // mirror that would burn this function's invocation quota. Same-origin calls
 // from the app aren't subject to CORS, so this never blocks the real app.
-const CORS = {
-  'Access-Control-Allow-Origin': 'https://roundly-app.netlify.app',
+const ORIGINS = ['https://roundly-app.netlify.app', 'capacitor://localhost'];
+const cors = origin => ({
+  'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0],
+  'Vary': 'Origin',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
   'Content-Type': 'application/json',
-};
+});
 
 // Only these NPPES search params are forwarded; everything else is ignored.
 const ALLOWED = ['last_name', 'first_name', 'organization_name', 'city', 'state', 'postal_code'];
 
 exports.handler = async (event) => {
+  const CORS = cors(event.headers?.origin);
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: CORS, body: '' };
 
   const q = event.queryStringParameters || {};

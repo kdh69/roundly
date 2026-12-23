@@ -43,10 +43,15 @@ for (const c of ['toast', 'undo-bar']) {
   if (!/opacity:0/.test(hidden) || !/opacity:1/.test(shown)) problems.push(`index.html: .${c} must be invisible until .show`);
 }
 
+// 6. One set of text sizes, and no emoji (they look different on every phone;
+// use a line icon from ICONS). ✓ and ✕ are ordinary text and fine.
+for (const m of html.matchAll(/font-size:(?!var\(--fs-(?:tiny|small|body|large|title|big|huge)\)|inherit)[^;}"]*/g)) problems.push(`index.html: ${m[0]} is not one of the --fs- sizes`);
+for (const m of html.matchAll(/(?![✓✕⌫⛶▾])[\p{Extended_Pictographic}\uFE0F]/gu)) if (!/[©®™]/.test(m[0])) problems.push(`index.html: emoji ${m[0]} on line ${html.slice(0, m.index).split('\n').length}`);
+
 if (problems.length) { console.error('CHECK FAILED\n - ' + problems.join('\n - ')); process.exit(1); }
 console.log('Static checks passed');
 
-// 6. Behaviour tests, side by side.
+// 7. Behaviour tests, side by side.
 Promise.all(['hipaa_tests.js', 'error_tests.js', 'visits_tests.js', 'native_tests.js', 'offline_tests.js'].map(f => new Promise(done => {
   const p = spawn(process.execPath, [path.join(__dirname, f)]);
   let out = '';

@@ -10,7 +10,7 @@
 //   - Everything else (Supabase API, OSRM, Photon, Census, map tiles, the NPI
 //     Netlify function): NEVER intercepted — data freshness and error
 //     handling stay the app's job. No PHI is ever cached.
-const CACHE = 'roundly-shell-v2';
+const CACHE = 'roundly-shell-v3';
 const SHELL = [
   '/',
   '/manifest.json',

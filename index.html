@@ -6,9 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Roundly">
-<meta name="theme-color" content="#E8632C">
+<meta name="theme-color" content="#2452E2">
 <title>Roundly — Clinician Route &amp; Productivity Tracker</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <!-- All JS/CSS/fonts are self-hosted (vendor/) — no third-party CDNs. This app
      handles PHI: self-hosting pins exact library versions (supply-chain safety)
@@ -52,6 +53,10 @@
   --bg-base:#FAF3EC;
   --blob1:26%;--blob2:15%;   /* strength of the accent glow blobs */
   --input-bg:#F3F0EC;        /* borderless input fill */
+
+  /* Text sizes: the whole app uses only these seven. tests/check.js enforces it.
+     Inputs need at least --fs-large, or iPhones zoom in when one is tapped. */
+  --fs-tiny:10px;--fs-small:12px;--fs-body:14px;--fs-large:16px;--fs-title:20px;--fs-big:26px;--fs-huge:40px;
 
   --radius-sm:10px;--radius-md:14px;--radius-lg:20px;--radius-xl:28px;
   --safe-bottom:env(safe-area-inset-bottom,0px);
@@ -135,66 +140,83 @@ html,body{height:100%;font-family:'Nunito',-apple-system,BlinkMacSystemFont,'Seg
     radial-gradient(circle at 108% 58%, color-mix(in srgb, var(--accent) var(--blob2), transparent), transparent 38%),
     var(--bg-base);}
 
+/* Theme color used for words: as is on light, lightened in dark mode, where deep
+   colors like Slate would vanish into the background */
+[data-accent],:root{--accent-text:var(--accent)}
+[data-theme="dark"]{--accent-text:color-mix(in srgb,var(--accent) 50%,#fff)}
+/* Colored numbers sitting straight on a dark card need lighter shades. Chips keep
+   the originals: they bring their own light background. */
+[data-theme="dark"] :is(.s-val:not(:has(span)),.cal-day-pts,.cwd-pts,.sm-v,.dv-extra-icon){--purple:#C9A2E6;--green:#55D08D;--blue:#93B4FF;--teal:#5CCDB5;--amber:#F0B463;--red:#F29488}
+
 /* ===== SIGN-IN GATE ===== */
-#signin-screen{position:fixed;inset:0;background:var(--accent-grad);z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;color:white}
-.signin-logo{width:72px;height:72px;border-radius:20px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:34px;margin-bottom:18px}
-.signin-title{font-size:24px;font-weight:700;margin-bottom:4px}
-.signin-sub{font-size:13px;opacity:0.8;margin-bottom:36px;text-align:center;max-width:280px;line-height:1.5}
-.signin-google-btn{width:100%;max-width:300px;padding:13px;border-radius:var(--radius-xl);border:none;background:white;color:#1C2833;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,0.2)}
+/* The logo: a white R in a circle of the chosen theme color. The sign-in screen
+   comes before anyone has a theme, so it uses the app icon's blue. */
+.logo-mark{flex-shrink:0;display:block;border-radius:50%;background:var(--accent-grad);fill:#fff}
+.logo-mark circle{fill:var(--logo-dot,color-mix(in srgb,#fff 60%,var(--accent-mid)))}
+.logo-mark.signin-logo{--logo-dot:#7FC4FF;background:rgba(255,255,255,0.16)}
+#signin-screen{position:fixed;inset:0;background:linear-gradient(180deg,#2F62EF,#0C2477);z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;color:white}
+.signin-logo{width:112px;height:112px;margin-bottom:20px}
+.signin-title{font-size:var(--fs-big);font-weight:700;margin-bottom:4px}
+.signin-sub{font-size:var(--fs-body);opacity:0.8;margin-bottom:36px;text-align:center;max-width:280px;line-height:1.5}
+.signin-google-btn{width:100%;max-width:300px;padding:13px;border-radius:var(--radius-xl);border:none;background:white;color:#1C2833;font-size:var(--fs-large);font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,0.2)}
 .signin-google-btn:active{transform:scale(0.98)}
 .signin-apple-btn{background:#000;color:#fff;margin-top:12px}
 .signin-google-icon{width:20px;height:20px;flex-shrink:0}
-.signin-loading{margin-top:20px;font-size:13px;opacity:0.8;display:none}
+.signin-loading{margin-top:20px;font-size:var(--fs-body);opacity:0.8;display:none}
 .signin-loading.show{display:block}
-.signin-error{margin-top:16px;font-size:12px;color:#FFD2CC;text-align:center;max-width:280px;display:none}
+.signin-error{margin-top:16px;font-size:var(--fs-small);color:#FFD2CC;text-align:center;max-width:280px;display:none}
 .signin-error.show{display:block}
-.signin-footer{position:absolute;bottom:24px;font-size:11px;opacity:0.6;text-align:center;max-width:280px}
+.signin-footer{position:absolute;bottom:24px;font-size:var(--fs-small);opacity:0.6;text-align:center;max-width:280px}
 .app-loading-overlay{position:fixed;inset:0;background:var(--gray-50);z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
 .app-loading-spinner{width:36px;height:36px;border-radius:50%;border:3px solid var(--accent-light);border-top-color:var(--accent);animation:spin 0.8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.app-loading-text{font-size:13px;color:var(--text-muted)}
+.app-loading-text{font-size:var(--fs-body);color:var(--text-muted)}
 
 /* ===== LOCK SCREEN ===== */
 #lock-screen{position:fixed;inset:0;background:var(--accent);z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;color:white}
 #lock-screen.show{display:flex}
-.lock-icon{width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:34px;margin-bottom:18px}
-.lock-title{font-size:18px;font-weight:700;margin-bottom:6px}
-.lock-sub{font-size:13px;opacity:0.75;margin-bottom:24px;text-align:center}
+.lock-icon .ico{width:34px;height:34px}
+.lock-icon{width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:var(--fs-huge);margin-bottom:18px}
+.lock-title{font-size:var(--fs-title);font-weight:700;margin-bottom:6px}
+.lock-sub{font-size:var(--fs-body);opacity:0.75;margin-bottom:24px;text-align:center}
 .lock-dots{display:flex;gap:14px;margin-bottom:28px}
 .lock-dot{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,0.5);transition:background 0.15s}
 .lock-dot.filled{background:white;border-color:white}
 .lock-keypad{display:grid;grid-template-columns:repeat(3,64px);gap:14px}
-.lock-key{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,0.12);border:none;color:white;font-size:22px;font-weight:600;cursor:pointer}
+.lock-key{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,0.12);border:none;color:white;font-size:var(--fs-title);font-weight:600;cursor:pointer}
 .lock-key:active{background:rgba(255,255,255,0.25)}
-.lock-key.lock-clear{font-size:13px;font-weight:600}
-.lock-error{color:#FFD2CC;font-size:12px;margin-top:14px;min-height:16px}
-.lock-forgot{margin-top:18px;background:none;border:none;color:rgba(255,255,255,0.7);font-size:12px;text-decoration:underline;cursor:pointer}
+.lock-key.lock-clear{font-size:var(--fs-body);font-weight:600}
+.lock-error{color:#FFD2CC;font-size:var(--fs-small);margin-top:14px;min-height:16px}
+.lock-forgot{margin-top:18px;background:none;border:none;color:rgba(255,255,255,0.7);font-size:var(--fs-small);text-decoration:underline;cursor:pointer}
 
 /* ===== HEADER =====
-   Airy: transparent over the ambient blobs, dark text, gradient logo chip.
+   Airy: transparent over the ambient blobs, dark text, logo on the left.
    (Previously a solid accent-gradient bar with white text.) */
 .app-header{background:transparent;color:var(--text);padding:calc(12px + var(--safe-top)) 16px 0;flex-shrink:0;position:relative;z-index:10}
 .header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.header-title{display:flex;align-items:center;gap:9px}
+.header-title{display:flex;align-items:center;gap:9px;min-width:0}
+.header-title>div{min-width:0}
 /* Visits tab: brand row and date pill give way to the day being viewed. The
    sync badge drops to its own line, so it never squeezes the date. */
 body:not(.other-tab) .header-title,body:not(.other-tab) .header-date,body.other-tab .visits-date{display:none}
 body:not(.other-tab) .header-top{flex-wrap:wrap;gap:6px}
 body:not(.other-tab) .header-right{display:contents}
 body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
-.visits-date{flex:1 1 230px;min-width:0;display:flex;align-items:center;gap:6px}
+.visits-date{flex:1 1 calc(100% - 48px);min-width:0;display:flex;align-items:center;gap:6px}
 .vd-label{flex:1;min-width:0;min-height:42px;border:none;background:none;padding:0;color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.vd-day{white-space:nowrap;font-size:19px;font-weight:800;line-height:1.15;letter-spacing:-0.01em}
-.vd-sub{font-size:12.5px;font-weight:600;color:var(--text-muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vd-day{white-space:nowrap;font-size:var(--fs-title);font-weight:800;line-height:1.15;letter-spacing:-0.01em}
+.vd-sub{font-size:var(--fs-small);font-weight:600;color:var(--text-muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* .in = beside a word, sized to the text */
+.ico.in{width:1.2em;height:1.2em;vertical-align:-0.24em;margin-right:0.45em}
 .ico{width:21px;height:21px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-.header-icon{width:36px;height:36px;background:var(--accent-grad);color:white;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:var(--shadow-sm)}
-.header-title h1{font-size:17px;font-weight:700}
-.header-title p{font-size:11px;color:var(--text-muted)}
-.header-right{display:flex;align-items:center;gap:8px}
-.header-date{font-size:12px;color:var(--text-muted);background:var(--white);padding:5px 11px;border-radius:20px;box-shadow:var(--shadow-sm)}
+.header-logo{width:40px;height:40px;box-shadow:var(--shadow-sm)}
+.header-title h1{font-size:var(--fs-large);font-weight:800}
+.header-title p{font-size:var(--fs-small);color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.header-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.header-date{white-space:nowrap;font-size:var(--fs-small);color:var(--text-muted);background:var(--white);padding:5px 11px;border-radius:20px;box-shadow:var(--shadow-sm)}
 /* Sync status: hidden when everything is synced; amber while writes are
    queued in the outbox; gray when offline. Tap = try to sync now. */
-.sync-badge{display:none;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:5px 9px;border-radius:20px;cursor:pointer;white-space:nowrap}
+.sync-badge{display:none;align-items:center;gap:4px;font-size:var(--fs-tiny);font-weight:700;padding:5px 9px;border-radius:20px;cursor:pointer;white-space:nowrap}
 .sync-badge.pending{background:var(--amber-bg);color:var(--amber)}
 .sync-badge.off{background:var(--gray-100);color:var(--gray-600)}
 .btn-settings{background:var(--white);border:none;color:var(--text);width:42px;height:42px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-sm)}
@@ -204,60 +226,60 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 /* white floating chips on the ambient background */
 .stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:transparent;padding:0 8px 10px;flex-shrink:0}
 .stat-card{text-align:center;padding:7px 4px;background:var(--white);border:none;border-radius:var(--radius-md);margin:0 3px;box-shadow:var(--shadow-sm)}
-.stat-val{font-size:17px;font-weight:700;color:var(--text);line-height:1}
-.stat-lbl{font-size:9px;color:var(--text-muted);margin-top:3px}
+.stat-val{font-size:var(--fs-large);font-weight:700;color:var(--text);line-height:1}
+.stat-lbl{font-size:var(--fs-tiny);color:var(--text-muted);margin-top:3px}
 
 /* ===== CONDENSED SUMMARY CARD (replaces stats bar + weekly bar + earnings) ===== */
 .summary-card{margin:0 8px 12px;background:var(--white);border-radius:var(--radius-lg);padding:13px 14px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:11px;flex-shrink:0}
 .sum-top{display:flex;align-items:center;gap:13px;cursor:pointer}
 .sum-ring{--p:0;width:54px;height:54px;border-radius:50%;flex-shrink:0;position:relative;
-  background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--accent-light) 0);
+  background:conic-gradient(var(--accent-text) calc(var(--p)*1%),var(--accent-light) 0);
   display:flex;align-items:center;justify-content:center;transition:background .4s ease}
 .sum-ring::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--white)}
-.sum-ring b{position:relative;z-index:1;font-size:14px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.sum-ring b{position:relative;z-index:1;font-size:var(--fs-body);font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
 .sum-lead{display:flex;flex-direction:column;gap:3px;min-width:0}
-.sum-big{font-size:16px;font-weight:800;color:var(--text);letter-spacing:-0.01em;line-height:1.1}
-.sum-small{font-size:11.5px;color:var(--text-muted);line-height:1.3}
+.sum-big{font-size:var(--fs-large);font-weight:800;color:var(--text);letter-spacing:-0.01em;line-height:1.1}
+.sum-small{font-size:var(--fs-small);color:var(--text-muted);line-height:1.3}
 .sum-small:empty{display:none}
 .sum-minis{display:flex;gap:8px}
 .sum-mini{flex:1;min-width:0;background:var(--gray-50);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:pointer;transition:background .15s}
 .sum-mini:active{background:var(--gray-100)}
-.sm-k{font-size:9.5px;color:var(--text-muted);font-weight:700;letter-spacing:0.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sm-v{font-size:15px;font-weight:800;color:var(--text);letter-spacing:-0.01em;font-variant-numeric:tabular-nums}
+.sm-k{font-size:var(--fs-tiny);color:var(--text-muted);font-weight:700;letter-spacing:0.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm-v{font-size:var(--fs-large);font-weight:800;color:var(--text);letter-spacing:-0.01em;font-variant-numeric:tabular-nums}
 .sm-v.money{color:var(--green)}
 
 /* ===== WEEKLY BAR ===== */
 .weekly-bar-wrap{background:transparent;padding:0 12px 12px;flex-shrink:0}
 .weekly-bar-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
-.weekly-bar-lbl{font-size:11px;color:var(--text-muted)}
-.weekly-bar-val{font-size:11px;font-weight:700;color:var(--text)}
+.weekly-bar-lbl{font-size:var(--fs-small);color:var(--text-muted)}
+.weekly-bar-val{font-size:var(--fs-small);font-weight:700;color:var(--text)}
 .weekly-bar-track{height:8px;background:var(--accent-light);border-radius:4px;overflow:hidden}
 .weekly-bar-fill{height:100%;border-radius:4px;transition:width 0.4s ease;background:linear-gradient(90deg,#2FB56A,#4FD98B)}
 .weekly-bar-fill.warn{background:linear-gradient(90deg,#E29638,#F5B45F)}
-.week-forecast{font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.3}
+.week-forecast{font-size:var(--fs-small);color:var(--text-muted);margin-top:6px;line-height:1.3}
 .week-forecast:empty{display:none}
 /* PPV earnings strip under the weekly bar */
 .earnings-strip{display:flex;gap:8px;margin:2px 12px 12px;padding:8px 12px;background:var(--green-bg);border-radius:var(--radius-md);box-shadow:var(--shadow-sm)}
 .earnings-strip .es-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px}
-.earnings-strip .es-lbl{font-size:10px;font-weight:600;color:var(--green);opacity:0.85}
-.earnings-strip .es-val{font-size:16px;font-weight:800;color:var(--green)}
+.earnings-strip .es-lbl{font-size:var(--fs-tiny);font-weight:600;color:var(--green);opacity:0.85}
+.earnings-strip .es-val{font-size:var(--fs-large);font-weight:800;color:var(--green)}
 
 /* ===== HOME BAR ===== */
 .home-bar{display:flex;align-items:center;gap:8px;padding:8px 12px 4px;border-bottom:none;background:transparent;flex-shrink:0}
-.home-bar label{font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
+.home-bar label{font-size:var(--fs-small);font-weight:600;color:var(--accent-text);white-space:nowrap}
 /* All text inputs ≥16px — anything smaller makes iOS Safari zoom the whole
    viewport on focus (and it doesn't always zoom back) in a standalone PWA. */
-.home-bar input{flex:1;font-size:16px;padding:8px 12px;border-radius:var(--radius-md);border:none;background:var(--white);color:var(--text);box-shadow:var(--shadow-sm)}
+.home-bar input{flex:1;font-size:var(--fs-large);padding:8px 12px;border-radius:var(--radius-md);border:none;background:var(--white);color:var(--text);box-shadow:var(--shadow-sm)}
 .home-bar input:focus{outline:none;box-shadow:0 0 0 2px var(--accent-mid)}
-.btn-set{font-size:12px;padding:8px 13px;border-radius:var(--radius-md);border:none;background:var(--accent-grad);color:white;cursor:pointer;white-space:nowrap;font-weight:600;box-shadow:var(--shadow-sm)}
-.home-confirmed{font-size:11px;padding:6px 12px;color:var(--teal);background:transparent;display:none;align-items:center;gap:5px;border-bottom:none;font-weight:600}
+.btn-set{font-size:var(--fs-small);padding:8px 13px;border-radius:var(--radius-md);border:none;background:var(--accent-grad);color:white;cursor:pointer;white-space:nowrap;font-weight:600;box-shadow:var(--shadow-sm)}
+.home-confirmed{font-size:var(--fs-small);padding:6px 12px;color:var(--teal);background:transparent;display:none;align-items:center;gap:5px;border-bottom:none;font-weight:600}
 .home-confirmed.show{display:flex}
 
 /* ===== DATE STRIP (for day switching within Visits tab) ===== */
 .date-strip{display:flex;align-items:center;gap:8px;padding:8px 12px 6px;border-bottom:none;background:transparent;flex-shrink:0}
-.date-strip-btn{background:var(--white);border:none;width:42px;height:42px;border-radius:50%;color:var(--text-muted);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:var(--shadow-sm)}
-.date-strip-label{flex:1;text-align:center;font-size:13px;font-weight:700;color:var(--accent);cursor:pointer}
-.date-strip-today{font-size:11px;padding:6px 11px;border-radius:20px;border:none;color:var(--accent);background:var(--accent-light);cursor:pointer;white-space:nowrap;font-weight:700}
+.date-strip-btn{background:var(--white);border:none;width:42px;height:42px;border-radius:50%;color:var(--text-muted);font-size:var(--fs-large);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:var(--shadow-sm)}
+.date-strip-label{flex:1;text-align:center;font-size:var(--fs-body);font-weight:700;color:var(--accent-text);cursor:pointer}
+.date-strip-today{font-size:var(--fs-small);padding:6px 11px;border-radius:20px;border:none;color:var(--accent-text);background:var(--accent-light);cursor:pointer;white-space:nowrap;font-weight:700}
 
 /* ===== SCROLL ===== */
 .scroll-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -265,57 +287,59 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 /* ===== VISIT CARDS ===== */
 .visit-list{padding:0 12px 28px;display:flex;flex-direction:column;gap:10px}
 .empty-state{padding:48px 24px;text-align:center;color:var(--text-muted)}
-.empty-icon{font-size:48px;margin-bottom:12px}
-.empty-state p{font-size:14px;line-height:1.5}
+.empty-icon{margin-bottom:12px;display:flex;justify-content:center}
+.empty-icon .ico{width:46px;height:46px;stroke-width:1.5}
+.empty-icon .logo-mark{width:72px;height:72px}
+.empty-state p{font-size:var(--fs-body);line-height:1.5}
 /* Next-stop hero — the big "where am I going now" card at the top of today */
 .next-stop-hero{background:var(--accent-grad);color:#fff;border-radius:var(--radius-lg);padding:8px 8px 14px 16px;box-shadow:var(--shadow-md)}
-.nsh-head{display:flex;align-items:center;gap:6px;min-height:40px;font-size:14.5px;font-weight:800}
+.nsh-head{display:flex;align-items:center;gap:6px;min-height:40px;font-size:var(--fs-body);font-weight:800}
 .nsh-when{flex:1;min-width:0}
 .nsh-ok{display:flex;align-items:center;gap:4px}
 .nsh-ok .ico{width:17px;height:17px;stroke-width:2.8}
-.nsh-pill{border:none;min-height:36px;padding:0 14px;border-radius:18px;background:rgba(0,0,0,0.2);color:#fff;font-size:13.5px;font-weight:800;cursor:pointer}
-.nsh-more{width:40px;height:40px;border:none;background:none;color:#fff;font-size:20px;font-weight:800;line-height:1;cursor:pointer}
+.nsh-pill{border:none;min-height:36px;padding:0 14px;border-radius:18px;background:rgba(0,0,0,0.2);color:#fff;font-size:var(--fs-body);font-weight:800;cursor:pointer}
+.nsh-more{width:40px;height:40px;border:none;background:none;color:#fff;font-size:var(--fs-title);font-weight:800;line-height:1;cursor:pointer}
 .nsh-body{padding-right:8px;cursor:pointer}
-.nsh-name{font-size:25px;font-weight:800;line-height:1.12;letter-spacing:-0.01em;overflow-wrap:anywhere}
-.nsh-addr{font-size:15px;font-weight:600;margin-top:3px}
-.nsh-meta{font-size:13.5px;font-weight:600;margin-top:3px}
-.nsh-note{display:flex;gap:8px;margin:9px 8px 0 0;padding:7px 11px;border-radius:12px;background:rgba(0,0,0,0.18);font-size:14.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.nsh-name{font-size:var(--fs-big);font-weight:800;line-height:1.12;letter-spacing:-0.01em;overflow-wrap:anywhere}
+.nsh-addr{font-size:var(--fs-large);font-weight:600;margin-top:3px}
+.nsh-meta{font-size:var(--fs-body);font-weight:600;margin-top:3px}
+.nsh-note{display:flex;gap:8px;margin:9px 8px 0 0;padding:7px 11px;border-radius:12px;background:rgba(0,0,0,0.18);font-size:var(--fs-body);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .nsh-note .ico{width:18px;height:18px;margin-top:1px}
 .nsh-actions{display:flex;gap:9px;margin:11px 8px 0 0}
-.nsh-btn{flex:1;min-height:52px;border:none;border-radius:var(--radius-md);background:rgba(0,0,0,0.2);color:#fff;font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.nsh-btn{flex:1;min-height:52px;border:none;border-radius:var(--radius-md);background:rgba(0,0,0,0.2);color:#fff;font-size:var(--fs-large);font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
 .nsh-btn:active{transform:scale(0.98)}
 .nsh-nav{background:#fff;color:var(--accent)}
 .nsh-text{flex:0 0 54px}
-.route-complete{background:var(--green-bg);color:var(--green);border-radius:var(--radius-lg);padding:14px 16px;font-size:14px;font-weight:800;text-align:center;box-shadow:var(--shadow-sm)}
+.route-complete{background:var(--green-bg);color:var(--green);border-radius:var(--radius-lg);padding:14px 16px;font-size:var(--fs-body);font-weight:800;text-align:center;box-shadow:var(--shadow-sm)}
 /* Section title with the day's tools beside it */
 .list-tools{display:flex;align-items:center;gap:7px;padding:2px 2px 0}
-.list-title{flex:1;min-width:0;padding-left:4px;font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tool-btn{min-height:40px;padding:0 13px;border:none;border-radius:20px;background:var(--white);color:var(--accent);font-size:13.5px;font-weight:800;box-shadow:var(--shadow-sm);cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.list-title{flex:1;min-width:0;padding-left:4px;font-size:var(--fs-large);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tool-btn{min-height:40px;padding:0 13px;border:none;border-radius:20px;background:var(--white);color:var(--accent-text);font-size:var(--fs-body);font-weight:800;box-shadow:var(--shadow-sm);cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .tool-btn .ico{width:18px;height:18px}
 .tool-btn.icon-only{padding:0;width:40px;justify-content:center}
 /* Visits as rows in one card: tap = all actions, arrow = navigate, swipe = done/skip */
 .visit-rows{background:var(--white);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);overflow:hidden}
 .visit-row{display:flex;align-items:center;gap:10px;min-height:58px;padding:7px 6px 7px 14px;background:var(--white);cursor:pointer}
 .visit-row+.visit-row{border-top:1px solid var(--gray-100)}
-.vr-time{flex:0 0 46px;font-size:16px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.vr-time small{display:block;font-size:11.5px;font-weight:700;color:var(--text-muted)}
+.vr-time{flex:0 0 46px;font-size:var(--fs-large);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.vr-time small{display:block;font-size:var(--fs-small);font-weight:700;color:var(--text-muted)}
 .vr-info{flex:1;min-width:0}
 .vr-line{display:flex;align-items:baseline;gap:7px;min-width:0;white-space:nowrap}
-.vr-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:16px;font-weight:800}
-.vr-cat{flex:0 100 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:600;color:var(--text-muted)}
+.vr-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-large);font-weight:800}
+.vr-cat{flex:0 100 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-small);font-weight:600;color:var(--text-muted)}
 .vr-ok{align-self:center;display:flex;color:var(--blue)}
 .vr-ok .ico{width:16px;height:16px;stroke-width:3}
-.vr-line2{display:flex;font-size:13px;font-weight:600;color:var(--text-muted);white-space:nowrap}
-.vr-addr{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.vr-facts{flex:none;white-space:pre}
+/* A long street name wraps; it is never cut off */
+.vr-line2{font-size:var(--fs-body);font-weight:600;line-height:1.25;color:var(--text-muted);overflow-wrap:anywhere}
+.vr-facts{white-space:nowrap}
 .vr-todo{color:var(--amber);font-weight:800}
-.vr-note,.vr-late{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vr-note,.vr-late{font-size:var(--fs-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vr-note{color:var(--text-muted);font-style:italic}
 .vr-late{color:var(--amber);font-weight:800}
-.vr-nav{flex:0 0 44px;width:44px;height:44px;border:none;background:none;color:var(--accent);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.vr-nav{flex:0 0 44px;width:44px;height:44px;border:none;background:none;color:var(--accent-text);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .visit-row.status-done .vr-name,.visit-row.status-skipped .vr-name{font-weight:700;color:var(--text-muted)}
 .visit-row.status-skipped .vr-name{text-decoration:line-through}
-.fold-btn{width:100%;min-height:50px;padding:0 14px;border:none;background:none;color:var(--text);display:flex;align-items:center;gap:9px;font-size:14.5px;cursor:pointer;text-align:left}
+.fold-btn{width:100%;min-height:50px;padding:0 14px;border:none;background:none;color:var(--text);display:flex;align-items:center;gap:9px;font-size:var(--fs-body);cursor:pointer;text-align:left}
 .fold-btn .ico{color:var(--teal)}
 .fold-count{font-weight:800;color:var(--teal);white-space:nowrap}
 .fold-names{flex:1;min-width:0;color:var(--text-muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -326,117 +350,117 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 [data-theme="dark"] .fold-count,[data-theme="dark"] .fold-btn .ico{color:#4FC7A9}
 [data-theme="dark"] .vr-todo,[data-theme="dark"] .vr-late{color:#F5B563}
 [data-theme="dark"] .vr-ok{color:#8DB4FF}
-.details-nudge{background:var(--amber-bg);color:var(--amber);border-radius:var(--radius-md);padding:10px 14px;font-size:13px;font-weight:800;text-align:center;cursor:pointer;box-shadow:var(--shadow-sm)}
+.details-nudge{background:var(--amber-bg);color:var(--amber);border-radius:var(--radius-md);padding:10px 14px;font-size:var(--fs-body);font-weight:800;text-align:center;cursor:pointer;box-shadow:var(--shadow-sm)}
 .details-nudge:active{filter:brightness(0.97)}
-.miles-saved-banner{background:var(--green-bg);color:var(--green);border-radius:var(--radius-md);padding:10px 14px;font-size:13px;font-weight:800;text-align:center;box-shadow:var(--shadow-sm)}
+.miles-saved-banner{background:var(--green-bg);color:var(--green);border-radius:var(--radius-md);padding:10px 14px;font-size:var(--fs-body);font-weight:800;text-align:center;box-shadow:var(--shadow-sm)}
 /* ===== AUTOCOMPLETE ===== */
 .addr-wrap{position:relative}
 .addr-dropdown{position:absolute;top:100%;left:0;right:0;background:var(--white);border:none;border-radius:0 0 var(--radius-md) var(--radius-md);z-index:9999;max-height:240px;overflow-y:auto;display:none;box-shadow:var(--shadow-md)}
 .addr-dropdown.open{display:block}
-.addr-option{padding:10px 12px;font-size:13px;color:var(--text);cursor:pointer;border-bottom:1px solid var(--gray-100);line-height:1.3}
+.addr-option{padding:10px 12px;font-size:var(--fs-body);color:var(--text);cursor:pointer;border-bottom:1px solid var(--gray-100);line-height:1.3}
 .addr-option:last-child{border-bottom:none}
-.addr-option:active,.addr-option:hover{background:var(--accent-light);color:var(--accent)}
-.addr-option .opt-sub{font-size:11px;color:var(--text-muted);margin-top:1px}
+.addr-option:active,.addr-option:hover{background:var(--accent-light);color:var(--accent-text)}
+.addr-option .opt-sub{font-size:var(--fs-small);color:var(--text-muted);margin-top:1px}
 .addr-option-saved{background:var(--teal-bg)}
-.addr-searching{padding:10px 12px;font-size:12px;color:var(--text-muted);font-style:italic}
-.addr-retry{display:block;margin:0 12px 10px;padding:8px 14px;border:none;border-radius:10px;background:var(--accent-light);color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.addr-searching{padding:10px 12px;font-size:var(--fs-small);color:var(--text-muted);font-style:italic}
+.addr-retry{display:block;margin:0 12px 10px;padding:8px 14px;border:none;border-radius:10px;background:var(--accent-light);color:var(--accent-text);font:inherit;font-size:var(--fs-body);font-weight:700;cursor:pointer}
 .addr-retry:active{opacity:.7}
-.addr-group-label{padding:6px 12px 4px;font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;background:var(--gray-50)}
+.addr-group-label{padding:6px 12px 4px;font-size:var(--fs-tiny);font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;background:var(--gray-50)}
 
 /* ===== SLIDE PANELS ===== */
 .slide-panel{position:fixed;bottom:0;left:50%;transform:translateX(-50%) translateY(100%);width:100%;max-width:480px;background:var(--white);border-radius:var(--radius-xl) var(--radius-xl) 0 0;border-top:none;padding:0 0 calc(16px + var(--safe-bottom));z-index:500;transition:transform 0.25s ease,box-shadow 0.25s ease;max-height:94dvh;overflow-y:auto}
 /* Shadow only while open: closed panels sit just below the screen and would smudge the tab bar */
 .slide-panel.open{transform:translateX(-50%) translateY(0);box-shadow:var(--shadow-lg)}
 .panel-handle{width:36px;height:4px;background:var(--gray-200);border-radius:2px;margin:10px auto 0}
-.panel-title{font-size:16px;font-weight:700;padding:12px 16px 10px;color:var(--accent);border-bottom:1px solid var(--gray-100);display:flex;align-items:center;justify-content:space-between}
-.panel-close{width:40px;height:40px;border-radius:50%;background:var(--gray-100);border:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;color:var(--text-muted)}
+.panel-title{font-size:var(--fs-large);font-weight:700;padding:12px 16px 10px;color:var(--accent-text);border-bottom:1px solid var(--gray-100);display:flex;align-items:center;justify-content:space-between}
+.panel-close{width:40px;height:40px;border-radius:50%;background:var(--gray-100);border:none;cursor:pointer;font-size:var(--fs-title);display:flex;align-items:center;justify-content:center;color:var(--text-muted)}
 .form-body{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
-.field-label{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px}
-.form-input,.form-select{width:100%;font-size:16px;padding:11px 13px;border-radius:var(--radius-md);border:none;background:var(--input-bg);color:var(--text);appearance:none;-webkit-appearance:none;transition:background 0.15s,box-shadow 0.15s}
+.field-label{font-size:var(--fs-small);font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px}
+.form-input,.form-select{width:100%;font-size:var(--fs-large);padding:11px 13px;border-radius:var(--radius-md);border:none;background:var(--input-bg);color:var(--text);appearance:none;-webkit-appearance:none;transition:background 0.15s,box-shadow 0.15s}
 .form-input:focus,.form-select:focus{outline:none;background:var(--white);box-shadow:0 0 0 2px var(--accent-mid)}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .select-wrap{position:relative}
-.select-wrap::after{content:'▾';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--gray-600);pointer-events:none;font-size:12px}
+.select-wrap::after{content:'▾';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--gray-600);pointer-events:none;font-size:var(--fs-small)}
 .pts-preview{background:var(--purple-bg);border-radius:var(--radius-sm);padding:10px 14px;display:flex;align-items:center;justify-content:space-between}
-.pts-preview-lbl{font-size:13px;color:var(--purple);font-weight:600}
-.pts-preview-val{font-size:22px;font-weight:700;color:var(--purple)}
-.geo-confirm-box{background:var(--teal-bg);border:1px solid var(--teal);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px;color:var(--teal);display:none;font-weight:500}
+.pts-preview-lbl{font-size:var(--fs-body);color:var(--purple);font-weight:600}
+.pts-preview-val{font-size:var(--fs-title);font-weight:700;color:var(--purple)}
+.geo-confirm-box{background:var(--teal-bg);border:1px solid var(--teal);border-radius:var(--radius-sm);padding:10px 12px;font-size:var(--fs-small);color:var(--teal);display:none;font-weight:500}
 .geo-confirm-box.show{display:block}
-.geo-warn-box{background:var(--amber-bg);border:1px solid var(--amber);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px;color:var(--amber);display:none;font-weight:500}
+.geo-warn-box{background:var(--amber-bg);border:1px solid var(--amber);border-radius:var(--radius-sm);padding:10px 12px;font-size:var(--fs-small);color:var(--amber);display:none;font-weight:500}
 .geo-warn-box.show{display:block}
-.btn-add-submit{width:100%;padding:14px;border-radius:var(--radius-xl);border:none;background:var(--accent-grad);color:white;font-size:16px;font-weight:700;cursor:pointer;margin-top:4px;box-shadow:var(--shadow-md)}
+.btn-add-submit{width:100%;padding:14px;border-radius:var(--radius-xl);border:none;background:var(--accent-grad);color:white;font-size:var(--fs-large);font-weight:700;cursor:pointer;margin-top:4px;box-shadow:var(--shadow-md)}
 .btn-add-submit:active{filter:brightness(0.92);transform:scale(0.99)}
 
 /* ===== SETTINGS PANEL ===== */
 .settings-section{padding:14px 16px;border-bottom:1px solid var(--gray-100)}
-.settings-section-title{font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px}
+.settings-section-title{font-size:var(--fs-small);font-weight:700;color:var(--accent-text);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px}
 .setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--gray-100)}
 .setting-row:last-child{border-bottom:none}
-.setting-name{font-size:13px;color:var(--text);flex:1}
-.setting-pts-input{width:72px;font-size:16px;font-weight:700;padding:6px 10px;border-radius:var(--radius-sm);border:none;text-align:right;color:var(--purple);background:var(--purple-bg)}
+.setting-name{font-size:var(--fs-body);color:var(--text);flex:1}
+.setting-pts-input{width:72px;font-size:var(--fs-large);font-weight:700;padding:6px 10px;border-radius:var(--radius-sm);border:none;text-align:right;color:var(--purple);background:var(--purple-bg)}
 .setting-pts-input:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 2px var(--purple-bg)}
 .setting-pay-wrap{display:flex;align-items:center;gap:2px;background:var(--green-bg);border-radius:var(--radius-sm);padding:0 8px}
-.setting-pay-sign{font-size:13px;font-weight:700;color:var(--green)}
-.setting-pay-input{width:70px;font-size:16px;font-weight:700;padding:6px 4px;border:none;text-align:right;color:var(--green);background:transparent}
+.setting-pay-sign{font-size:var(--fs-body);font-weight:700;color:var(--green)}
+.setting-pay-input{width:70px;font-size:var(--fs-large);font-weight:700;padding:6px 4px;border:none;text-align:right;color:var(--green);background:transparent}
 .setting-pay-input:focus{outline:none}
 /* Visit-form pay field */
 .pay-input-wrap{display:flex;align-items:center;gap:4px;background:var(--input-bg);border-radius:var(--radius-md);padding:0 12px}
-.pay-input-sign{font-size:15px;font-weight:700;color:var(--green)}
+.pay-input-sign{font-size:var(--fs-large);font-weight:700;color:var(--green)}
 .pay-input.form-input{background:transparent;padding-left:2px}
-.pay-input-hint{font-size:11px;color:var(--text-muted);margin-top:4px}
+.pay-input-hint{font-size:var(--fs-small);color:var(--text-muted);margin-top:4px}
 .setting-target-row{display:flex;align-items:center;gap:10px;margin-top:4px}
-.setting-target-row label{font-size:14px;color:var(--text);flex:1}
-.setting-target-input{width:80px;font-size:18px;font-weight:700;padding:8px 10px;border-radius:var(--radius-sm);border:none;text-align:center;color:var(--accent);background:var(--input-bg)}
+.setting-target-row label{font-size:var(--fs-body);color:var(--text);flex:1}
+.setting-target-input{width:80px;font-size:var(--fs-title);font-weight:700;padding:8px 10px;border-radius:var(--radius-sm);border:none;text-align:center;color:var(--accent-text);background:var(--input-bg)}
 .setting-target-input:focus{outline:none;box-shadow:0 0 0 2px var(--accent-mid)}
-.setting-remove-btn{border:none;background:none;color:var(--red);font-size:15px;font-weight:700;cursor:pointer;padding:12px 14px;line-height:1;flex-shrink:0}
+.setting-remove-btn{border:none;background:none;color:var(--red);font-size:var(--fs-large);font-weight:700;cursor:pointer;padding:12px 14px;line-height:1;flex-shrink:0}
 .add-custom-row{display:flex;align-items:center;gap:8px;margin-top:12px}
-.add-custom-name{flex:1;min-width:0;font-size:16px;padding:8px 10px;border-radius:var(--radius-sm);border:none;background:var(--input-bg);color:var(--text)}
-.add-custom-pts{width:64px;font-size:13px;font-weight:700;padding:8px 8px;border-radius:var(--radius-sm);border:none;text-align:right;color:var(--purple);background:var(--purple-bg)}
+.add-custom-name{flex:1;min-width:0;font-size:var(--fs-large);padding:8px 10px;border-radius:var(--radius-sm);border:none;background:var(--input-bg);color:var(--text)}
+.add-custom-pts{width:64px;font-size:var(--fs-body);font-weight:700;padding:8px 8px;border-radius:var(--radius-sm);border:none;text-align:right;color:var(--purple);background:var(--purple-bg)}
 .add-custom-name:focus,.add-custom-pts:focus{outline:none;box-shadow:0 0 0 2px var(--accent-mid)}
-.add-custom-btn{flex-shrink:0;padding:8px 12px;border-radius:var(--radius-sm);border:none;background:var(--teal-bg);color:var(--teal);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
-.btn-save-settings{width:100%;padding:13px;border-radius:var(--radius-xl);border:none;background:var(--accent-grad);color:white;font-size:15px;font-weight:700;cursor:pointer;margin-top:6px;box-shadow:var(--shadow-md)}
-.btn-reset-settings{width:100%;padding:10px;border-radius:var(--radius-xl);border:none;background:var(--gray-100);color:var(--text-muted);font-size:13px;font-weight:600;cursor:pointer;margin-top:6px}
-.btn-danger-outline{width:100%;padding:10px;border-radius:var(--radius-xl);border:none;background:var(--red-bg);color:var(--red);font-size:13px;font-weight:700;cursor:pointer;margin-top:6px}
+.add-custom-btn{flex-shrink:0;padding:8px 12px;border-radius:var(--radius-sm);border:none;background:var(--teal-bg);color:var(--teal);font-size:var(--fs-body);font-weight:700;cursor:pointer;white-space:nowrap}
+.btn-save-settings{width:100%;padding:13px;border-radius:var(--radius-xl);border:none;background:var(--accent-grad);color:white;font-size:var(--fs-large);font-weight:700;cursor:pointer;margin-top:6px;box-shadow:var(--shadow-md)}
+.btn-reset-settings{width:100%;padding:10px;border-radius:var(--radius-xl);border:none;background:var(--gray-100);color:var(--text-muted);font-size:var(--fs-body);font-weight:600;cursor:pointer;margin-top:6px}
+.btn-danger-outline{width:100%;padding:10px;border-radius:var(--radius-xl);border:none;background:var(--red-bg);color:var(--red);font-size:var(--fs-body);font-weight:700;cursor:pointer;margin-top:6px}
 .share-box{background:var(--gray-50);border:none;border-radius:var(--radius-md);padding:14px;display:flex;flex-direction:column;gap:10px}
-.share-box p{font-size:13px;color:var(--text-muted);line-height:1.5}
+.share-box p{font-size:var(--fs-body);color:var(--text-muted);line-height:1.5}
 
 /* ===== THEME / APPEARANCE ===== */
 .theme-toggle-row{display:flex;gap:8px;margin-bottom:14px}
-.theme-btn{flex:1;padding:12px 8px;border-radius:var(--radius-md);border:2px solid var(--border);background:var(--white);color:var(--text-muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600}
-.theme-btn.active{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
-.theme-btn .theme-icon{font-size:22px}
+.theme-btn{flex:1;padding:12px 8px;border-radius:var(--radius-md);border:2px solid var(--border);background:var(--white);color:var(--text-muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:var(--fs-small);font-weight:600}
+.theme-btn.active{border-color:var(--accent);color:var(--accent-text);background:var(--accent-light)}
+.theme-btn .theme-icon{height:22px}
 .accent-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .accent-swatch{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:var(--radius-md);border:2px solid var(--border);background:var(--white);cursor:pointer}
 .accent-swatch.active{border-color:var(--text);background:var(--gray-50)}
 .accent-dot{width:30px;height:30px;border-radius:50%;border:2px solid rgba(0,0,0,0.08)}
-.accent-name{font-size:11px;color:var(--text-muted);font-weight:600}
+.accent-name{font-size:var(--fs-small);color:var(--text-muted);font-weight:600}
 
 /* ===== ACCOUNT / GOOGLE ===== */
-.google-btn{width:100%;padding:11px;border-radius:var(--radius-md);border:1px solid var(--border);background:var(--white);color:var(--text);font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.google-btn{width:100%;padding:11px;border-radius:var(--radius-md);border:1px solid var(--border);background:var(--white);color:var(--text);font-size:var(--fs-body);font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
 .google-btn:active{background:var(--gray-50)}
 .google-g{width:18px;height:18px;flex-shrink:0}
 .signed-in-box{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--teal-bg);border-radius:var(--radius-md);border:1px solid var(--teal)}
-.signed-in-avatar{width:32px;height:32px;border-radius:50%;background:var(--teal);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
+.signed-in-avatar{width:32px;height:32px;border-radius:50%;background:var(--teal);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--fs-body);flex-shrink:0}
 .signed-in-info{flex:1;min-width:0}
-.signed-in-name{font-size:13px;font-weight:600;color:var(--text)}
-.signed-in-email{font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.btn-signout{font-size:11px;padding:5px 10px;border-radius:20px;border:1px solid var(--border);background:var(--white);color:var(--text-muted);cursor:pointer;white-space:nowrap}
-.sync-note{font-size:11px;color:var(--text-muted);line-height:1.5;margin-top:8px}
-.btn-delete-data{font-size:11px;padding:6px 10px;border-radius:20px;border:none;background:var(--red-bg);color:var(--red);font-weight:700;cursor:pointer;margin-top:10px}
+.signed-in-name{font-size:var(--fs-body);font-weight:600;color:var(--text)}
+.signed-in-email{font-size:var(--fs-small);color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-signout{font-size:var(--fs-small);padding:5px 10px;border-radius:20px;border:1px solid var(--border);background:var(--white);color:var(--text-muted);cursor:pointer;white-space:nowrap}
+.sync-note{font-size:var(--fs-small);color:var(--text-muted);line-height:1.5;margin-top:8px}
+.btn-delete-data{font-size:var(--fs-small);padding:6px 10px;border-radius:20px;border:none;background:var(--red-bg);color:var(--red);font-weight:700;cursor:pointer;margin-top:10px}
 
 /* ===== PIN LOCK SETTINGS ===== */
 .pin-status-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
-.pin-status-text{font-size:13px;color:var(--text)}
-.pin-status-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px}
+.pin-status-text{font-size:var(--fs-body);color:var(--text)}
+.pin-status-badge{font-size:var(--fs-small);font-weight:700;padding:3px 10px;border-radius:20px}
 .pin-on{background:var(--teal-bg);color:var(--teal)}
 .pin-off{background:var(--gray-100);color:var(--text-muted)}
-.btn-pin-action{font-size:12px;padding:7px 14px;border-radius:var(--radius-sm);border:1px solid var(--accent);background:none;color:var(--accent);cursor:pointer;font-weight:600}
+.btn-pin-action{font-size:var(--fs-small);padding:7px 14px;border-radius:var(--radius-sm);border:1px solid var(--accent);background:none;color:var(--accent-text);cursor:pointer;font-weight:600}
 
 /* ===== BACKUP/RESTORE ===== */
 .backup-row{display:flex;gap:8px}
-.btn-backup{flex:1;padding:11px;border-radius:var(--radius-xl);border:none;background:var(--accent-grad);color:white;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:var(--shadow-sm)}
-.btn-restore{flex:1;padding:11px;border-radius:var(--radius-xl);border:none;background:var(--accent-light);color:var(--accent);font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
-.backup-note{font-size:11px;color:var(--text-muted);line-height:1.5;margin-top:8px}
+.btn-backup{flex:1;padding:11px;border-radius:var(--radius-xl);border:none;background:var(--accent-grad);color:white;font-size:var(--fs-body);font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:var(--shadow-sm)}
+.btn-restore{flex:1;padding:11px;border-radius:var(--radius-xl);border:none;background:var(--accent-light);color:var(--accent-text);font-size:var(--fs-body);font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.backup-note{font-size:var(--fs-small);color:var(--text-muted);line-height:1.5;margin-top:8px}
 
 /* ===== FAB =====
    On phones (<481px) the FABs anchor to the screen edges; the calc() values
@@ -444,33 +468,34 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
    using the calc() at all widths pushed the + button off-screen on phones. */
 /* Quick-add mode: hide the optional fields, show the expander to full add */
 #add-panel.quick .qopt{display:none!important}
-.quick-expand-link{display:none;width:100%;padding:10px;border:none;background:none;color:var(--accent-mid);font-size:13px;font-weight:700;cursor:pointer;margin-bottom:2px}
+.quick-expand-link{display:none;width:100%;padding:10px;border:none;background:none;color:var(--accent-mid);font-size:var(--fs-body);font-weight:700;cursor:pointer;margin-bottom:2px}
 #add-panel.quick .quick-expand-link{display:block}
 
 /* ===== BOTTOM NAV ===== */
 .bottom-nav{display:flex;border-top:none;background:var(--white);padding-bottom:var(--safe-bottom);flex-shrink:0;box-shadow:0 -6px 24px rgba(93,64,42,0.10);position:relative;z-index:10}
-.bottom-nav-btn{flex:1;padding:7px 2px;font-size:9.5px;font-weight:600;border:none;background:none;color:var(--gray-600);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;transition:color 0.15s}
-.bottom-nav-btn .nav-icon{font-size:18px;padding:4px 14px;border-radius:12px;transition:background 0.15s;display:flex;align-items:center;justify-content:center}
+.bottom-nav-btn{flex:1;padding:7px 2px;font-size:var(--fs-tiny);font-weight:600;border:none;background:none;color:var(--gray-600);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;transition:color 0.15s}
+.bottom-nav-btn .nav-icon{font-size:var(--fs-title);padding:4px 14px;border-radius:12px;transition:background 0.15s;display:flex;align-items:center;justify-content:center}
 .bottom-nav-btn .nav-icon svg{width:22px;height:22px;display:block;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.bottom-nav-btn.active{color:var(--accent)}
+.bottom-nav-btn.active{color:var(--accent-text)}
 .nav-add{flex:0 0 48px;width:48px;height:48px;align-self:center;margin:4px 2px;border:none;border-radius:50%;background:var(--accent-grad);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow-md)}
 .nav-add .ico{width:26px;height:26px;stroke-width:2.6}
 .nav-add:active{transform:scale(0.93)}
 .bottom-nav-btn{min-width:0}
 /* Smallest phones (320px) */
 @media(max-width:360px){
-  .bottom-nav-btn{font-size:8.5px}
+  .bottom-nav-btn{font-size:var(--fs-tiny)}
   .bottom-nav-btn .nav-icon{padding:4px 7px}
-  .vd-day{font-size:17px}
-  .nsh-btn{font-size:14.5px;gap:5px}
-  .nsh-when{font-size:13.5px}
-  .tool-btn{padding:0 10px;font-size:12.5px}
+  .vd-day{font-size:var(--fs-large)}
+  .sm-v{font-size:var(--fs-body)}
+  .nsh-btn{font-size:var(--fs-body);gap:5px}
+  .nsh-when{font-size:var(--fs-body)}
+  .tool-btn{padding:0 10px;font-size:var(--fs-small)}
 }
 .bottom-nav-btn.active .nav-icon{background:var(--accent-light)}
 
 /* Rounded, app-matching Leaflet zoom control (was raw boxy default) */
 .leaflet-control-zoom.leaflet-bar{border:none!important;border-radius:13px!important;box-shadow:var(--shadow-md)!important;overflow:hidden}
-.leaflet-control-zoom a{width:34px!important;height:34px!important;line-height:34px!important;background:var(--white)!important;color:var(--text)!important;border:none!important;font-size:18px!important;font-weight:700}
+.leaflet-control-zoom a{width:34px!important;height:34px!important;line-height:34px!important;background:var(--white)!important;color:var(--text)!important;border:none!important;font-size:var(--fs-title)!important;font-weight:700}
 .leaflet-control-zoom a:hover{background:var(--gray-100)!important}
 .leaflet-control-zoom a.leaflet-control-zoom-in{border-bottom:1px solid var(--border)!important}
 
@@ -483,53 +508,53 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 .leaflet-container{height:100%;width:100%}
 .dark-tiles .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.88) saturate(.6)}
 .map-controls{padding:10px 12px;display:flex;gap:8px;border-top:none;background:transparent;flex-shrink:0;flex-wrap:wrap}
-.map-ctrl-btn{flex:1;min-width:120px;padding:10px 8px;border-radius:var(--radius-md);border:none;background:var(--white);color:var(--text-muted);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:var(--shadow-sm)}
+.map-ctrl-btn{flex:1;min-width:120px;padding:10px 8px;border-radius:var(--radius-md);border:none;background:var(--white);color:var(--text-muted);font-size:var(--fs-small);font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:var(--shadow-sm)}
 .map-ctrl-btn.primary{background:var(--accent-grad);color:white}
 .map-ctrl-btn.success{background:var(--teal);color:white}
 .map-layer-toggle{display:flex;gap:6px;padding:8px 12px 6px;border-bottom:none;background:transparent;flex-shrink:0}
-.layer-btn{flex:1;padding:7px;font-size:11px;font-weight:600;border:none;border-radius:20px;background:var(--white);color:var(--text-muted);cursor:pointer;box-shadow:var(--shadow-sm)}
+.layer-btn{flex:1;padding:7px;font-size:var(--fs-small);font-weight:600;border:none;border-radius:20px;background:var(--white);color:var(--text-muted);cursor:pointer;box-shadow:var(--shadow-sm)}
 .layer-btn.active{background:var(--accent-grad);color:white}
-.lf-popup h4{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:4px}
-.lf-popup p{font-size:11px;color:var(--text-muted);margin-bottom:2px}
-.lf-popup .pop-tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:20px;margin:3px 2px 0 0}
-.lf-popup .btn-nav{display:block;width:100%;padding:7px;margin-top:6px;border-radius:var(--radius-sm);border:none;background:var(--accent-grad);color:white;font-size:12px;font-weight:700;cursor:pointer;text-align:center}
+.lf-popup h4{font-size:var(--fs-body);font-weight:700;color:var(--accent-text);margin-bottom:4px}
+.lf-popup p{font-size:var(--fs-small);color:var(--text-muted);margin-bottom:2px}
+.lf-popup .pop-tag{display:inline-block;font-size:var(--fs-tiny);font-weight:700;padding:2px 6px;border-radius:20px;margin:3px 2px 0 0}
+.lf-popup .btn-nav{display:block;width:100%;padding:7px;margin-top:6px;border-radius:var(--radius-sm);border:none;background:var(--accent-grad);color:white;font-size:var(--fs-small);font-weight:700;cursor:pointer;text-align:center}
 .lf-popup .pop-row{display:flex;gap:6px;margin-top:8px}
-.lf-popup .pop-btn{flex:1;padding:7px 4px;border-radius:var(--radius-sm);border:none;color:white;font-size:11px;font-weight:700;cursor:pointer;text-align:center}
-.marker-pin{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;border:2.5px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.35)}
+.lf-popup .pop-btn{flex:1;padding:7px 4px;border-radius:var(--radius-sm);border:none;color:white;font-size:var(--fs-small);font-weight:700;cursor:pointer;text-align:center}
+.marker-pin{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-small);font-weight:700;color:white;border:2.5px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.35)}
 /* The NEXT pending stop stands out from the rest of the route */
 .marker-pin.next-stop{transform:scale(1.22);box-shadow:0 0 0 3px rgba(255,255,255,0.55),0 3px 9px rgba(0,0,0,0.45)}
 .map-wrap{position:relative;flex:1;display:flex;min-height:0}
-.map-fit-btn{position:absolute;top:12px;right:12px;z-index:500;width:38px;height:38px;border-radius:50%;border:none;background:var(--white);color:var(--text);font-size:17px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.25);display:flex;align-items:center;justify-content:center}
+.map-fit-btn{position:absolute;top:12px;right:12px;z-index:500;width:38px;height:38px;border-radius:50%;border:none;background:var(--white);color:var(--text);font-size:var(--fs-large);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.25);display:flex;align-items:center;justify-content:center}
 .map-fit-btn:active{transform:scale(0.93)}
 
 /* ===== LABS VIEW =====
    Atrium lab drop-off sites: map on top (pins numbered by distance), ranked
    list below. Purple pins so they never read as visit-status pins. */
 .labs-bar{display:flex;align-items:center;gap:8px;padding:8px 12px 6px;flex-shrink:0}
-.labs-title{flex:1;min-width:0;font-size:13px;font-weight:800;color:var(--text)}
-.labs-title small{display:block;font-size:11px;font-weight:600;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.labs-locate{padding:7px 12px;border-radius:20px;border:none;background:var(--white);color:var(--accent);font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--shadow-sm);flex-shrink:0}
+.labs-title{flex:1;min-width:0;font-size:var(--fs-body);font-weight:800;color:var(--text)}
+.labs-title small{display:block;font-size:var(--fs-small);font-weight:600;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.labs-locate{padding:7px 12px;border-radius:20px;border:none;background:var(--white);color:var(--accent-text);font-size:var(--fs-small);font-weight:700;cursor:pointer;box-shadow:var(--shadow-sm);flex-shrink:0}
 .labs-locate:disabled{opacity:0.6}
 #view-labs .map-wrap{flex:0 0 46%}
 #labs-map{flex:1;z-index:1;min-height:0}
 .labs-list{padding:10px 12px 6px;display:flex;flex-direction:column;gap:8px}
 .lab-card{background:var(--white);border-radius:var(--radius-md);box-shadow:var(--shadow-sm);padding:10px 12px;display:flex;gap:10px;align-items:center;cursor:pointer}
 .lab-card.nearest{box-shadow:0 0 0 2px #8E44AD,var(--shadow-sm)}
-.lab-rank{width:26px;height:26px;border-radius:8px;background:#6C3483;color:white;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.lab-rank{width:26px;height:26px;border-radius:8px;background:#6C3483;color:white;font-size:var(--fs-small);font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .lab-card.is-closed .lab-rank{background:var(--gray-400)}
 .lab-body{flex:1;min-width:0}
-.lab-name{font-size:13.5px;font-weight:800;color:var(--text);line-height:1.25}
-.lab-addr{font-size:11.5px;color:var(--text-muted);margin-top:1px}
+.lab-name{font-size:var(--fs-body);font-weight:800;color:var(--text);line-height:1.25}
+.lab-addr{font-size:var(--fs-small);color:var(--text-muted);margin-top:1px}
 .lab-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
-.lab-chip{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--gray-100);color:var(--gray-800)}
+.lab-chip{font-size:var(--fs-tiny);font-weight:700;padding:2px 8px;border-radius:20px;background:var(--gray-100);color:var(--gray-800)}
 .lab-chip.best{background:#F4ECF7;color:#6C3483}
 .lab-chip.open{background:var(--teal-bg);color:var(--teal)}
 .lab-chip.soon,.lab-chip.lunch{background:var(--amber-bg);color:var(--amber)}
 .lab-chip.closed{background:var(--red-bg);color:var(--red)}
-.lab-go{padding:9px 12px;border-radius:var(--radius-sm);border:none;background:var(--accent-grad);color:white;font-size:12px;font-weight:800;cursor:pointer;flex-shrink:0}
+.lab-go{padding:9px 12px;border-radius:var(--radius-sm);border:none;background:var(--accent-grad);color:white;font-size:var(--fs-small);font-weight:800;cursor:pointer;flex-shrink:0}
 .lab-go:active{transform:scale(0.95)}
-.labs-foot{font-size:11px;color:var(--text-muted);text-align:center;padding:6px 16px 16px;line-height:1.5}
-.labs-foot a{color:var(--accent);font-weight:700;text-decoration:none}
+.labs-foot{font-size:var(--fs-small);color:var(--text-muted);text-align:center;padding:6px 16px 16px;line-height:1.5}
+.labs-foot a{color:var(--accent-text);font-weight:700;text-decoration:none}
 .marker-pin.lab-pin{background:#6C3483;border-radius:8px}
 .marker-pin.lab-pin.closed{background:#9AA0A6}
 .marker-pin.lab-pin.nearest{transform:scale(1.25);box-shadow:0 0 0 3px rgba(255,255,255,0.55),0 3px 9px rgba(0,0,0,0.45)}
@@ -539,25 +564,25 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
    The month grid lives inside one floating white card (like the reference);
    day cells are borderless — selected = gradient fill, today = accent ring. */
 .cal-toolbar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 6px;border-bottom:none;background:transparent;flex-shrink:0}
-.cal-nav-btn{background:var(--white);border:none;width:42px;height:42px;border-radius:50%;color:var(--text-muted);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-sm)}
-.cal-month-label{font-size:14px;font-weight:700;color:var(--accent)}
+.cal-nav-btn{background:var(--white);border:none;width:42px;height:42px;border-radius:50%;color:var(--text-muted);font-size:var(--fs-large);cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-sm)}
+.cal-month-label{font-size:var(--fs-body);font-weight:700;color:var(--accent-text)}
 .cal-mode-toggle{display:flex;gap:6px}
-.cal-mode-btn{font-size:11px;padding:6px 11px;border-radius:20px;border:none;background:var(--white);color:var(--text-muted);cursor:pointer;font-weight:600;box-shadow:var(--shadow-sm)}
+.cal-mode-btn{font-size:var(--fs-small);padding:6px 11px;border-radius:20px;border:none;background:var(--white);color:var(--text-muted);cursor:pointer;font-weight:600;box-shadow:var(--shadow-sm)}
 .cal-mode-btn.active{background:var(--accent-grad);color:white}
 .cal-grid-wrap{margin:8px 12px 10px;padding:12px 10px;background:var(--white);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
-.cal-weekday-row{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}
-.cal-weekday{text-align:center;font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-weekday-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.cal-weekday{text-align:center;font-size:var(--fs-tiny);font-weight:700;color:var(--text-muted);text-transform:uppercase}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal-day{aspect-ratio:1;border-radius:14px;border:none;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;padding:2px;gap:2px}
 .cal-day:active{background:var(--gray-100)}
 .cal-day.other-month{opacity:0.35}
 .cal-day.is-today{box-shadow:inset 0 0 0 2px var(--accent)}
 .cal-day.selected{background:var(--accent-grad);box-shadow:var(--shadow-sm)}
 .cal-day.selected .cal-day-num{color:white}
-.cal-day-num{font-size:13px;font-weight:600;color:var(--text)}
+.cal-day-num{font-size:var(--fs-body);font-weight:600;color:var(--text)}
 .cal-day-dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:100%}
 .cal-day-dot{width:5px;height:5px;border-radius:50%}
-.cal-day-pts{font-size:8px;font-weight:700;color:var(--purple)}
+.cal-day-pts{font-size:var(--fs-tiny);font-weight:700;color:var(--purple)}
 .cal-day.selected .cal-day-pts{color:white}
 
 .cal-week-strip{display:flex;gap:6px;padding:10px 12px;border-bottom:none;overflow-x:auto}
@@ -566,77 +591,78 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 .cal-week-day.is-today{box-shadow:inset 0 0 0 2px var(--accent),var(--shadow-sm)}
 .cal-week-day.selected{background:var(--accent-grad)}
 .cal-week-day.selected .cwd-name,.cal-week-day.selected .cwd-num,.cal-week-day.selected .cwd-pts{color:white}
-.cwd-name{font-size:10px;color:var(--text-muted);font-weight:600;text-transform:uppercase}
-.cwd-num{font-size:16px;font-weight:700;color:var(--text);margin:2px 0}
-.cwd-pts{font-size:9px;color:var(--purple);font-weight:700}
+.cwd-name{font-size:var(--fs-tiny);color:var(--text-muted);font-weight:600;text-transform:uppercase}
+.cwd-num{font-size:var(--fs-large);font-weight:700;color:var(--text);margin:2px 0}
+.cwd-pts{font-size:var(--fs-tiny);color:var(--purple);font-weight:700}
 
-.cal-hint{text-align:center;font-size:12px;color:var(--text-muted);padding:14px 12px 8px}
+.cal-hint{text-align:center;font-size:var(--fs-small);color:var(--text-muted);padding:14px 12px 8px}
 
 /* ===== POINTS VIEW ===== */
 .week-nav{display:flex;align-items:center;justify-content:space-between;padding:8px 12px 4px;border-bottom:none;background:transparent;flex-shrink:0}
-.week-nav-btn{background:var(--white);border:none;border-radius:20px;padding:6px 13px;font-size:13px;cursor:pointer;color:var(--text-muted);box-shadow:var(--shadow-sm)}
-.week-nav-lbl{font-size:13px;font-weight:700;color:var(--accent)}
+.week-nav-btn{background:var(--white);border:none;border-radius:20px;padding:6px 13px;font-size:var(--fs-body);cursor:pointer;color:var(--text-muted);box-shadow:var(--shadow-sm)}
+.week-nav-lbl{font-size:var(--fs-body);font-weight:700;color:var(--accent-text)}
 .points-scroll{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
 .week-target-card{background:var(--accent-grad);color:white;border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow-md)}
-.wtc-title{font-size:12px;opacity:0.8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px}
+.wtc-title{font-size:var(--fs-small);opacity:0.8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px}
 .wtc-nums{display:flex;align-items:baseline;gap:6px;margin-bottom:14px}
-.wtc-earned{font-size:44px;font-weight:700;line-height:1}
-.wtc-sep{font-size:22px;opacity:0.5}
-.wtc-target{font-size:22px;opacity:0.7}
-.wtc-unit{font-size:14px;opacity:0.65;margin-left:4px}
+.wtc-earned{font-size:var(--fs-huge);font-weight:700;line-height:1}
+.wtc-sep{font-size:var(--fs-title);opacity:0.5}
+.wtc-target{font-size:var(--fs-title);opacity:0.7}
+.wtc-unit{font-size:var(--fs-body);opacity:0.65;margin-left:4px}
 .wtc-track{height:10px;background:rgba(255,255,255,0.22);border-radius:5px;overflow:hidden;margin-bottom:10px}
 .wtc-fill{height:100%;border-radius:5px;background:#3FCB7E;transition:width 0.5s ease}
 .wtc-fill.warn{background:#F0A848}
-.wtc-row{display:flex;justify-content:space-between;font-size:12px}
+.wtc-row{display:flex;justify-content:space-between;font-size:var(--fs-small)}
 .wtc-remain{opacity:0.85}
 .wtc-earned-row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.25)}
-.wtc-earned-lbl{font-size:12px;opacity:0.9}
-.wtc-earned-amt{font-size:20px;font-weight:800}
+.wtc-earned-lbl{font-size:var(--fs-small);opacity:0.9}
+.wtc-earned-amt{font-size:var(--fs-title);font-weight:800}
 .wtc-pct{font-weight:700}
 .day-card{background:var(--white);border:none;border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-sm)}
 .day-card-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--gray-50);border-bottom:none}
-.day-card-header h3{font-size:13px;font-weight:700;color:var(--accent)}
-.day-pts-pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;background:var(--purple-bg);color:var(--purple)}
+.day-card-header h3{font-size:var(--fs-body);font-weight:700;color:var(--accent-text)}
+.day-pts-pill{font-size:var(--fs-small);font-weight:700;padding:3px 10px;border-radius:20px;background:var(--purple-bg);color:var(--purple)}
 .day-card-pills{display:flex;align-items:center;gap:6px}
-.day-pay-pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;background:var(--green-bg);color:var(--green)}
+.day-pay-pill{font-size:var(--fs-small);font-weight:700;padding:3px 10px;border-radius:20px;background:var(--green-bg);color:var(--green)}
 .day-visit-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--gray-100)}
 .day-visit-row:last-child{border-bottom:none}
-.dv-name{flex:1;font-size:13px;font-weight:500;color:var(--text);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-name{flex:1;font-size:var(--fs-body);font-weight:500;color:var(--text);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dv-chips{display:flex;gap:4px;flex-shrink:0}
-.dv-chip{font-size:10px;font-weight:700;padding:2px 6px;border-radius:20px}
-.dv-cat{background:var(--accent-light);color:var(--accent)}
+.dv-chip{font-size:var(--fs-tiny);font-weight:700;padding:2px 6px;border-radius:20px}
+.dv-cat{background:var(--accent-light);color:var(--accent-text)}
 .dv-pts{background:var(--purple-bg);color:var(--purple)}
 .dv-status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-.dv-extra-icon{font-size:14px;flex-shrink:0}
+.dv-extra-icon{display:flex;flex-shrink:0;color:var(--purple)}
+.dv-extra-icon .ico{width:15px;height:15px}
 .pts-ref-card{background:var(--white);border:none;border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-sm)}
-.pts-ref-header{padding:10px 14px 8px;background:var(--gray-50);border-bottom:none;font-size:13px;font-weight:700;color:var(--accent);display:flex;justify-content:space-between;align-items:center}
-.pts-add-extra{border:none;background:var(--purple-bg);color:var(--purple);font-size:12px;font-weight:700;padding:8px 14px;border-radius:20px;cursor:pointer}
-.pts-ref-edit-btn{font-size:11px;padding:5px 11px;border-radius:20px;border:none;background:var(--accent-light);color:var(--accent);cursor:pointer;font-weight:700}
-.pts-ref-row{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--gray-100);font-size:13px}
+.pts-ref-header{padding:10px 14px 8px;background:var(--gray-50);border-bottom:none;font-size:var(--fs-body);font-weight:700;color:var(--accent-text);display:flex;justify-content:space-between;align-items:center}
+.pts-add-extra{border:none;background:var(--purple-bg);color:var(--purple);font-size:var(--fs-small);font-weight:700;padding:8px 14px;border-radius:20px;cursor:pointer}
+.pts-ref-edit-btn{font-size:var(--fs-small);padding:5px 11px;border-radius:20px;border:none;background:var(--accent-light);color:var(--accent-text);cursor:pointer;font-weight:700}
+.pts-ref-row{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--gray-100);font-size:var(--fs-body)}
 .pts-ref-row:last-child{border-bottom:none}
 .pts-ref-name{color:var(--text)}
 .pts-ref-val{font-weight:700;color:var(--purple)}
 .extra-pts-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--gray-100)}
 .extra-pts-row:last-child{border-bottom:none}
 .extra-pts-info{flex:1;min-width:0}
-.extra-pts-label{font-size:13px;font-weight:500;color:var(--text)}
-.extra-pts-date{font-size:11px;color:var(--text-muted)}
-.extra-pts-val{font-weight:700;color:var(--purple);font-size:13px}
-.extra-pts-del{background:none;border:none;color:var(--red);cursor:pointer;font-size:15px;padding:12px 14px}
+.extra-pts-label{font-size:var(--fs-body);font-weight:500;color:var(--text)}
+.extra-pts-date{font-size:var(--fs-small);color:var(--text-muted)}
+.extra-pts-val{font-weight:700;color:var(--purple);font-size:var(--fs-body)}
+.extra-pts-del{background:none;border:none;color:var(--red);cursor:pointer;font-size:var(--fs-large);padding:12px 14px}
 
 /* ===== SUMMARY ===== */
 .summary-scroll{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
 .summary-card{background:var(--white);border:none;border-radius:var(--radius-lg);padding:14px;box-shadow:var(--shadow-sm)}
-.summary-card h3{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.05em}
-.summary-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--gray-100);font-size:13px}
+.summary-card h3{font-size:var(--fs-body);font-weight:700;color:var(--accent-text);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.05em}
+.summary-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--gray-100);font-size:var(--fs-body)}
 .summary-row:last-child{border-bottom:none}
 .s-label{color:var(--text-muted)}
 .s-val{font-weight:600;color:var(--text)}
-.mileage-big{font-size:36px;font-weight:700;color:var(--accent);text-align:center;padding:8px 0}
-.mileage-sub{font-size:13px;color:var(--text-muted);text-align:center;margin-bottom:8px}
-.export-btn{width:100%;padding:14px;border-radius:var(--radius-xl);border:none;background:var(--accent-grad);color:white;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:var(--shadow-md)}
-.visit-type-chip{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;background:var(--amber-bg);color:var(--amber);margin-right:4px}
-.visit-cat-chip{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;background:var(--accent-light);color:var(--accent)}
+.mileage-big{font-size:var(--fs-huge);font-weight:700;color:var(--accent-text);text-align:center;padding:8px 0}
+.mileage-sub{font-size:var(--fs-body);color:var(--text-muted);text-align:center;margin-bottom:8px}
+.export-btn{width:100%;padding:14px;border-radius:var(--radius-xl);border:none;background:var(--accent-grad);color:white;font-size:var(--fs-large);font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:var(--shadow-md)}
+.visit-type-chip{display:inline-block;font-size:var(--fs-tiny);font-weight:700;padding:2px 7px;border-radius:20px;background:var(--amber-bg);color:var(--amber);margin-right:4px}
+.visit-cat-chip{display:inline-block;font-size:var(--fs-tiny);font-weight:700;padding:2px 7px;border-radius:20px;background:var(--accent-light);color:var(--accent-text)}
 
 /* ===== TAPPABLE SURFACES =====
    Everything informational is also a shortcut: stats → their view, card body
@@ -658,93 +684,93 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:400;opacity:0;pointer-events:none;transition:opacity 0.25s}
 .overlay.open{opacity:1;pointer-events:all}
 /* Hidden = faded out as well as moved: on an iPhone the safe area pushes these down, so moving alone left them over the clock */
-.toast{position:fixed;top:calc(16px + var(--safe-top));left:50%;transform:translateX(-50%) translateY(-80px);opacity:0;visibility:hidden;pointer-events:none;background:var(--gray-800);color:var(--white);padding:10px 18px;border-radius:var(--radius-md);font-size:13px;font-weight:500;z-index:600;transition:transform 0.25s ease,opacity 0.25s ease,visibility 0.25s;text-align:center;max-width:90vw}
+.toast{position:fixed;top:calc(16px + var(--safe-top));left:50%;transform:translateX(-50%) translateY(-80px);opacity:0;visibility:hidden;pointer-events:none;background:var(--gray-800);color:var(--white);padding:10px 18px;border-radius:var(--radius-md);font-size:var(--fs-body);font-weight:500;z-index:600;transition:transform 0.25s ease,opacity 0.25s ease,visibility 0.25s;text-align:center;width:max-content;max-width:90vw}
 /* Undo bar (delete-undo) — top-placed so it never clashes with the bottom FABs */
-.undo-bar{position:fixed;top:calc(16px + var(--safe-top));left:50%;transform:translateX(-50%) translateY(-90px);opacity:0;pointer-events:none;background:var(--gray-800);color:var(--white);padding:8px 8px 8px 16px;border-radius:var(--radius-md);font-size:13px;font-weight:600;z-index:650;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow-md);max-width:92vw;transition:transform 0.25s ease,opacity 0.25s ease}
+.undo-bar{position:fixed;top:calc(16px + var(--safe-top));left:50%;transform:translateX(-50%) translateY(-90px);opacity:0;pointer-events:none;background:var(--gray-800);color:var(--white);padding:8px 8px 8px 16px;border-radius:var(--radius-md);font-size:var(--fs-body);font-weight:600;z-index:650;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow-md);width:max-content;max-width:92vw;transition:transform 0.25s ease,opacity 0.25s ease}
 .undo-bar.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
-.undo-bar-btn{background:none;border:none;color:var(--accent-mid);font-weight:800;font-size:13px;cursor:pointer;padding:6px 10px;white-space:nowrap;min-height:36px}
+.undo-bar-btn{background:none;border:none;color:var(--accent-mid);font-weight:800;font-size:var(--fs-body);cursor:pointer;padding:6px 10px;white-space:nowrap;min-height:36px}
 .toast.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
 [data-theme="dark"] .toast{background:#3A4250;color:#fff}
 .qt-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:900;display:flex;align-items:flex-end;justify-content:center;animation:qtfade 0.15s ease}
 @keyframes qtfade{from{opacity:0}to{opacity:1}}
 .qt-sheet{background:var(--white);width:100%;max-width:480px;max-height:94dvh;overflow-y:auto;border-radius:var(--radius-xl) var(--radius-xl) 0 0;padding:8px 12px calc(14px + var(--safe-bottom));box-shadow:var(--shadow-lg)}
 .qt-head{text-align:center;padding:12px 8px 6px}
-.qt-name{font-size:16px;font-weight:800;color:var(--text)}
-.qt-phone{font-size:13px;color:var(--text-muted);margin-top:2px}
-.qt-item{display:block;width:100%;text-align:center;text-decoration:none;background:var(--gray-100);color:var(--text);border:none;border-radius:var(--radius-md);padding:14px;font-size:15px;font-weight:700;margin-top:8px;cursor:pointer}
+.qt-name{font-size:var(--fs-large);font-weight:800;color:var(--text)}
+.qt-phone{font-size:var(--fs-body);color:var(--text-muted);margin-top:2px}
+.qt-item{display:block;width:100%;text-align:center;text-decoration:none;background:var(--gray-100);color:var(--text);border:none;border-radius:var(--radius-md);padding:14px;font-size:var(--fs-large);font-weight:700;margin-top:8px;cursor:pointer}
 .qt-item:active{filter:brightness(0.96)}
 .qt-call{background:var(--teal-bg);color:var(--teal)}
 .qt-cancel{background:transparent;color:var(--text-muted);font-weight:600}
 .pd-hist{background:var(--gray-50);border-radius:var(--radius-md);padding:4px 12px;margin-bottom:4px}
-.pd-hist-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:6px 0;border-bottom:1px solid var(--gray-100);color:var(--text)}
+.pd-hist-row{display:flex;justify-content:space-between;align-items:center;font-size:var(--fs-small);padding:6px 0;border-bottom:1px solid var(--gray-100);color:var(--text)}
 .pd-hist-row:last-child{border-bottom:none}
-.pd-hist-st{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--amber-bg);color:var(--amber)}
+.pd-hist-st{font-size:var(--fs-tiny);font-weight:700;padding:2px 8px;border-radius:20px;background:var(--amber-bg);color:var(--amber)}
 .pd-hist-st.st-done{background:var(--teal-bg);color:var(--teal)}
 .pd-hist-st.st-confirmed{background:var(--blue-bg);color:var(--blue)}
 .pd-hist-st.st-skipped{background:var(--gray-100);color:var(--gray-600)}
-.dm-arrive{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--teal-bg);color:var(--teal);font-weight:700;font-size:14px;border-radius:var(--radius-md);padding:10px;margin-top:10px}
-.dm-arrive-btn{border:none;background:var(--teal);color:white;font-weight:700;font-size:13px;padding:8px 14px;border-radius:20px;cursor:pointer}
+.dm-arrive{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--teal-bg);color:var(--teal);font-weight:700;font-size:var(--fs-body);border-radius:var(--radius-md);padding:10px;margin-top:10px}
+.dm-arrive-btn{border:none;background:var(--teal);color:white;font-weight:700;font-size:var(--fs-body);padding:8px 14px;border-radius:20px;cursor:pointer}
 .qt-custom-row{display:flex;gap:8px;margin-top:8px}
 .qt-custom-row .form-input{flex:1}
-.qt-send{border:none;background:var(--accent-grad);color:white;font-weight:700;font-size:14px;padding:0 18px;border-radius:var(--radius-md);cursor:pointer}
-.quick-toggle{border:none;background:var(--accent-light);color:var(--accent);font-size:12px;font-weight:700;padding:8px 12px;border-radius:20px;cursor:pointer;margin-left:auto;margin-right:8px}
+.qt-send{border:none;background:var(--accent-grad);color:white;font-weight:700;font-size:var(--fs-body);padding:0 18px;border-radius:var(--radius-md);cursor:pointer}
+.quick-toggle{border:none;background:var(--accent-light);color:var(--accent-text);font-size:var(--fs-small);font-weight:700;padding:8px 12px;border-radius:20px;cursor:pointer;margin-left:auto;margin-right:8px}
 /* ===== PATIENT REFERENCE SHEET (doctors + notes) ===== */
 .pd-sheet{max-height:88vh;overflow-y:auto}
 .card-action-btn.btn-ref-act{color:var(--teal)}
-.pd-section-lbl{font-size:12px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.03em;margin:14px 2px 6px}
+.pd-section-lbl{font-size:var(--fs-small);font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.03em;margin:14px 2px 6px}
 .pd-hint{font-weight:600;text-transform:none;letter-spacing:0;color:var(--gray-600)}
-.pd-empty{font-size:13px;color:var(--text-muted);padding:4px 2px 2px;font-style:italic}
+.pd-empty{font-size:var(--fs-body);color:var(--text-muted);padding:4px 2px 2px;font-style:italic}
 .pd-doc{display:flex;align-items:center;gap:8px;background:var(--gray-100);border-radius:var(--radius-md);padding:10px 12px;margin-top:6px}
 .pd-doc-info{flex:1;min-width:0}
-.pd-doc-name{font-size:14px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis}
-.pd-doc-sub{font-size:12px;color:var(--text-muted);margin-top:1px}
-.pd-call{flex:0 0 auto;text-decoration:none;background:var(--teal-bg);color:var(--teal);border-radius:var(--radius-sm);padding:8px 12px;font-size:16px;min-height:40px;display:flex;align-items:center}
-.pd-unlink{flex:0 0 auto;background:none;border:none;color:var(--gray-600);font-size:15px;cursor:pointer;padding:8px;min-height:40px}
-.pd-add-toggle{display:block;width:100%;text-align:center;background:transparent;border:1.5px dashed var(--gray-400);color:var(--accent-mid);border-radius:var(--radius-md);padding:11px;font-size:14px;font-weight:700;margin-top:8px;cursor:pointer}
+.pd-doc-name{font-size:var(--fs-body);font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis}
+.pd-doc-sub{font-size:var(--fs-small);color:var(--text-muted);margin-top:1px}
+.pd-call{flex:0 0 auto;text-decoration:none;background:var(--teal-bg);color:var(--teal);border-radius:var(--radius-sm);padding:8px 12px;font-size:var(--fs-large);min-height:40px;display:flex;align-items:center}
+.pd-unlink{flex:0 0 auto;background:none;border:none;color:var(--gray-600);font-size:var(--fs-large);cursor:pointer;padding:8px;min-height:40px}
+.pd-add-toggle{display:block;width:100%;text-align:center;background:transparent;border:1.5px dashed var(--gray-400);color:var(--accent-mid);border-radius:var(--radius-md);padding:11px;font-size:var(--fs-body);font-weight:700;margin-top:8px;cursor:pointer}
 .pd-add{margin-top:8px}
 .pd-add-row{display:flex;gap:6px;margin-top:6px}
 .pd-input{flex:0 0 auto;width:auto}
 .pd-grow{flex:1;min-width:0}
 .pd-add-row #pd-search{flex:1;min-width:0}
-.pd-btn{flex:0 0 auto;white-space:nowrap;background:var(--accent-grad);color:#fff;border:none;border-radius:var(--radius-md);padding:0 14px;font-size:13px;font-weight:800;cursor:pointer;min-height:44px}
-.pd-note{font-size:13px;color:var(--text-muted);padding:8px 2px}
+.pd-btn{flex:0 0 auto;white-space:nowrap;background:var(--accent-grad);color:#fff;border:none;border-radius:var(--radius-md);padding:0 14px;font-size:var(--fs-body);font-weight:800;cursor:pointer;min-height:44px}
+.pd-note{font-size:var(--fs-body);color:var(--text-muted);padding:8px 2px}
 .pd-result{display:block;width:100%;text-align:left;background:var(--gray-100);border:none;border-radius:var(--radius-md);padding:10px 12px;margin-top:6px;cursor:pointer}
 .pd-result:active{filter:brightness(0.96)}
-.pd-manual-lbl{font-size:11px;color:var(--gray-600);text-align:center;margin:12px 0 2px;text-transform:uppercase;letter-spacing:0.04em}
-.pd-notes{width:100%;min-height:110px;resize:vertical;border:1.5px solid var(--gray-200);border-radius:var(--radius-md);padding:11px 12px;font-size:15px;font-family:inherit;color:var(--text);background:var(--white);margin-top:2px;line-height:1.4}
+.pd-manual-lbl{font-size:var(--fs-small);color:var(--gray-600);text-align:center;margin:12px 0 2px;text-transform:uppercase;letter-spacing:0.04em}
+.pd-notes{width:100%;min-height:110px;resize:vertical;border:1.5px solid var(--gray-200);border-radius:var(--radius-md);padding:11px 12px;font-size:var(--fs-large);font-family:inherit;color:var(--text);background:var(--white);margin-top:2px;line-height:1.4}
 .pd-notes:focus{outline:none;border-color:var(--accent-mid)}
 /* ===== DRIVE MODE ===== */
 .drive-mode{position:fixed;inset:0;z-index:800;background:var(--accent-grad);color:#fff;display:none;flex-direction:column;padding:calc(10px + var(--safe-top)) 16px calc(16px + var(--safe-bottom))}
 .drive-mode.open{display:flex}
 .dm-top{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
-.dm-title{font-size:16px;font-weight:800;letter-spacing:0.3px}
-.dm-close{background:rgba(255,255,255,0.18);border:none;color:#fff;width:38px;height:38px;border-radius:50%;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.dm-title{font-size:var(--fs-large);font-weight:800;letter-spacing:0.3px}
+.dm-close{background:rgba(255,255,255,0.18);border:none;color:#fff;width:38px;height:38px;border-radius:50%;font-size:var(--fs-large);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .dm-progress{margin:14px 0 4px;flex-shrink:0}
-.dm-progress-lbl{font-size:13px;font-weight:700;opacity:0.92;text-align:center;margin-bottom:8px}
+.dm-progress-lbl{font-size:var(--fs-body);font-weight:700;opacity:0.92;text-align:center;margin-bottom:8px}
 .dm-segs{display:flex;gap:5px}
 .dm-seg{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,0.28)}
 .dm-seg.done{background:#fff}
 .dm-seg.current{background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,0.45)}
 .dm-body{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow-y:auto;padding:6px 0}
 .dm-card{background:var(--white);color:var(--text);border-radius:var(--radius-xl);padding:20px 18px;box-shadow:var(--shadow-lg)}
-.dm-stopnum{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted)}
-.dm-statuspill{font-size:11px;font-weight:800;padding:3px 10px;border-radius:20px;white-space:nowrap}
-.dm-name{font-size:26px;font-weight:800;line-height:1.15;margin:8px 0 5px}
-.dm-addr{font-size:14px;color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer;word-break:break-word}
+.dm-stopnum{font-size:var(--fs-small);font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted)}
+.dm-statuspill{font-size:var(--fs-small);font-weight:800;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.dm-name{font-size:var(--fs-big);font-weight:800;line-height:1.15;margin:8px 0 5px}
+.dm-addr{font-size:var(--fs-body);color:var(--accent-text);text-decoration:underline;text-underline-offset:2px;cursor:pointer;word-break:break-word}
 .dm-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.dm-chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--gray-100);color:var(--gray-800)}
-.dm-notes{margin-top:12px;font-size:13px;font-style:italic;color:var(--text-muted);background:var(--gray-50);border-radius:var(--radius-md);padding:10px 12px}
+.dm-chip{font-size:var(--fs-small);font-weight:700;padding:4px 10px;border-radius:20px;background:var(--gray-100);color:var(--gray-800)}
+.dm-notes{margin-top:12px;font-size:var(--fs-body);font-style:italic;color:var(--text-muted);background:var(--gray-50);border-radius:var(--radius-md);padding:10px 12px}
 .dm-actions{margin-top:16px;display:flex;flex-direction:column;gap:10px}
-.dm-nav-btn{width:100%;min-height:56px;border:none;border-radius:var(--radius-lg);background:var(--accent);color:#fff;font-size:17px;font-weight:800;cursor:pointer}
+.dm-nav-btn{width:100%;min-height:56px;border:none;border-radius:var(--radius-lg);background:var(--accent);color:#fff;font-size:var(--fs-large);font-weight:800;cursor:pointer}
 .dm-row{display:flex;gap:10px}
-.dm-mini{flex:1;min-height:50px;border:none;border-radius:var(--radius-md);font-size:15px;font-weight:800;cursor:pointer;background:var(--gray-100);color:var(--text)}
+.dm-mini{flex:1;min-height:50px;border:none;border-radius:var(--radius-md);font-size:var(--fs-large);font-weight:800;cursor:pointer;background:var(--gray-100);color:var(--text)}
 .dm-status-row{display:flex;gap:8px}
-.dm-status-row button{flex:1;min-height:48px;border:none;border-radius:var(--radius-md);font-size:14px;font-weight:800;cursor:pointer}
+.dm-status-row button{flex:1;min-height:48px;border:none;border-radius:var(--radius-md);font-size:var(--fs-body);font-weight:800;cursor:pointer}
 .dm-confirm{background:var(--blue-bg);color:var(--blue)}
 .dm-done{background:var(--teal-bg);color:var(--teal)}
 .dm-skip{background:var(--gray-100);color:var(--gray-600)}
 .dm-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;flex-shrink:0}
-.dm-foot button{background:rgba(255,255,255,0.18);border:none;color:#fff;font-size:15px;font-weight:800;padding:13px 18px;border-radius:var(--radius-md);cursor:pointer;flex:1}
+.dm-foot button{background:rgba(255,255,255,0.18);border:none;color:#fff;font-size:var(--fs-large);font-weight:800;padding:13px 18px;border-radius:var(--radius-md);cursor:pointer;flex:1}
 .dm-foot button:disabled{opacity:0.32}
 
 @media(min-width:481px){
@@ -756,7 +782,8 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 
 <!-- SIGN-IN GATE -->
 <div id="signin-screen">
-  <div class="signin-logo">🔄</div>
+  <!-- The logo, drawn once here; the header reuses it. Colors come from .logo-mark -->
+  <svg class="logo-mark signin-logo" viewBox="21 20 1000 1000" aria-hidden="true"><g id="logo-mark"><path fill-rule="evenodd" d="M320 194H520A208 208 0 0 1 612 588.5L668 651A112 112 0 0 0 591 715.5L498 610H370V796A50 50 0 0 1 270 796V244A50 50 0 0 1 320 194ZM370 294V510H520A108 108 0 0 0 520 294Z"/><circle cx="694" cy="760" r="78"/></g></svg>
   <div class="signin-title">Roundly</div>
   <div class="signin-sub">Sign in to save your visits, patients, and points securely — your data stays private to your account.</div>
   <button class="signin-google-btn" onclick="signInWithGoogle()">
@@ -780,7 +807,7 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 
 <!-- LOCK SCREEN -->
 <div id="lock-screen">
-  <div class="lock-icon">🔒</div>
+  <div class="lock-icon"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
   <div class="lock-title">Roundly Locked</div>
   <div class="lock-sub" id="lock-sub">Enter your PIN to continue</div>
   <div class="lock-dots" id="lock-dots">
@@ -817,7 +844,7 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
         <button class="date-strip-today" id="date-strip-today-btn" onclick="goToToday()" style="display:none">Today</button>
       </div>
       <div class="header-title">
-        <div class="header-icon">🔄</div>
+        <svg class="logo-mark header-logo" viewBox="21 20 1000 1000" aria-hidden="true"><use href="#logo-mark"/></svg>
         <div><h1>Roundly</h1><p>Clinician Route &amp; Visit Tracker</p></div>
       </div>
       <div class="header-right">
@@ -889,27 +916,27 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
       <button class="date-strip-today" id="map-date-today-btn" onclick="goToToday()" style="display:none">Today</button>
     </div>
     <div class="map-layer-toggle">
-      <button class="layer-btn active" id="btn-satellite" onclick="setLayer('satellite')">🛰️ Satellite</button>
-      <button class="layer-btn" id="btn-street" onclick="setLayer('street')">🗺️ Street</button>
-      <button class="layer-btn" id="btn-hybrid" onclick="setLayer('hybrid')">🏙️ Hybrid</button>
+      <button class="layer-btn active" id="btn-satellite" onclick="setLayer('satellite')">Satellite</button>
+      <button class="layer-btn" id="btn-street" onclick="setLayer('street')">Street</button>
+      <button class="layer-btn" id="btn-hybrid" onclick="setLayer('hybrid')">Hybrid</button>
     </div>
     <div class="map-wrap">
       <div id="leaflet-map"></div>
       <button class="map-fit-btn" onclick="fitMapToRoute()" title="Fit route in view" aria-label="Fit route in view">⛶</button>
     </div>
     <div class="map-controls">
-      <button class="map-ctrl-btn primary" onclick="enterDriveMode()">🚗 Drive Mode</button>
-      <button class="map-ctrl-btn" onclick="openFullRoute()">🗺️ Open in Maps</button>
-      <button class="map-ctrl-btn success" onclick="optimizeRoute()">⚡ Optimize Route</button>
-      <button class="map-ctrl-btn num-dir-btn" onclick="toggleVisitNumDir()">🕐 Earliest first</button>
+      <button class="map-ctrl-btn primary" onclick="enterDriveMode()"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4l2.5-6h13L21 12v4zM3 12h18M6 16v3M18 16v3"/></svg>Drive Mode</button>
+      <button class="map-ctrl-btn" onclick="openFullRoute()">Open in Maps</button>
+      <button class="map-ctrl-btn success" onclick="optimizeRoute()">Optimize Route</button>
+      <button class="map-ctrl-btn num-dir-btn" onclick="toggleVisitNumDir()">Earliest first</button>
     </div>
   </div>
 
   <!-- VIEW: LABS (Atrium lab drop-off sites) -->
   <div id="view-labs">
     <div class="labs-bar">
-      <div class="labs-title">🧪 Lab drop-off<small id="labs-origin-lbl">Finding your location…</small></div>
-      <button class="labs-locate" id="labs-locate-btn" onclick="locateForLabs(true)">📍 Locate me</button>
+      <div class="labs-title">Lab drop-off<small id="labs-origin-lbl">Finding your location…</small></div>
+      <button class="labs-locate" id="labs-locate-btn" onclick="locateForLabs(true)">Locate me</button>
     </div>
     <div class="map-wrap">
       <div id="labs-map"></div>
@@ -958,7 +985,7 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 <!-- ADD / EDIT VISIT PANEL -->
 <div class="slide-panel" id="add-panel">
   <div class="panel-handle"></div>
-  <div class="panel-title"><span id="panel-title-text">Add Patient Visit</span> <button class="quick-toggle" id="quick-toggle-btn" onclick="applyQuickMode(!document.getElementById('add-panel').classList.contains('quick'))">⚡ Quick</button><button class="panel-close" onclick="closeAllPanels()" aria-label="Close">✕</button></div>
+  <div class="panel-title"><span id="panel-title-text">Add Patient Visit</span> <button class="quick-toggle" id="quick-toggle-btn" onclick="applyQuickMode(!document.getElementById('add-panel').classList.contains('quick'))">Quick</button><button class="panel-close" onclick="closeAllPanels()" aria-label="Close">✕</button></div>
   <div class="form-body">
     <input type="hidden" id="f-edit-id" value="">
     <div>
@@ -975,7 +1002,7 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
         <div class="addr-dropdown" id="addr-dropdown"></div>
       </div>
       <div class="geo-confirm-box" id="geo-confirm-box"></div>
-      <div class="geo-warn-box" id="geo-warn-box">⚠️ Couldn't verify this address automatically. Please select it from the dropdown list, or double-check the spelling and ZIP code.</div>
+      <div class="geo-warn-box" id="geo-warn-box">Couldn't verify this address automatically. Please select it from the dropdown list, or double-check the spelling and ZIP code.</div>
     </div>
     <div class="qopt">
       <div class="field-label">Phone (optional — enables quick texts)</div>
@@ -1021,7 +1048,7 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
       </div>
     </div>
     <div class="pts-preview qopt">
-      <span class="pts-preview-lbl">⭐ Points for this visit</span>
+      <span class="pts-preview-lbl">Points for this visit</span>
       <span class="pts-preview-val" id="pts-preview-val">—</span>
     </div>
     <div id="pay-field-wrap" class="qopt" style="display:none">
@@ -1035,16 +1062,16 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
     </div>
     <button class="quick-expand-link" id="quick-expand-btn" onclick="applyQuickMode(false)">＋ Add full details now</button>
     <button class="btn-add-submit" id="f-submit-btn" onclick="submitVisitForm()">+ Add to Route</button>
-    <button class="btn-reset-settings" id="f-delete-btn" style="display:none;color:var(--red);border-color:var(--red-bg)" onclick="deleteFromEditPanel()">🗑️ Delete this visit</button>
+    <button class="btn-reset-settings" id="f-delete-btn" style="display:none;color:var(--red);border-color:var(--red-bg)" onclick="deleteFromEditPanel()">Delete this visit</button>
   </div>
 </div>
 
 <!-- ADD EXTRA POINTS PANEL -->
 <div class="slide-panel" id="extra-panel">
   <div class="panel-handle"></div>
-  <div class="panel-title">⭐ Add Productivity Points <button class="panel-close" onclick="closeAllPanels()" aria-label="Close">✕</button></div>
+  <div class="panel-title">Add Productivity Points <button class="panel-close" onclick="closeAllPanels()" aria-label="Close">✕</button></div>
   <div class="form-body">
-    <p style="font-size:12px;color:var(--text-muted);line-height:1.5">Use this for non-visit productivity that counts toward your weekly goal — staff meetings, education, training, chart audits, etc.</p>
+    <p style="font-size:var(--fs-small);color:var(--text-muted);line-height:1.5">Use this for non-visit productivity that counts toward your weekly goal — staff meetings, education, training, chart audits, etc.</p>
     <div>
       <div class="field-label">What is this for?</div>
       <input class="form-input" id="ex-label" type="text" placeholder="e.g. Staff meeting, CEU training…">
@@ -1066,10 +1093,10 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 <!-- SETTINGS PANEL -->
 <div class="slide-panel" id="settings-panel">
   <div class="panel-handle"></div>
-  <div class="panel-title">⚙️ Settings <button class="panel-close" onclick="closeAllPanels()" aria-label="Close">✕</button></div>
+  <div class="panel-title">Settings <button class="panel-close" onclick="closeAllPanels()" aria-label="Close">✕</button></div>
 
   <div class="settings-section">
-    <div class="settings-section-title">🏠 Home base</div>
+    <div class="settings-section-title">Home base</div>
     <div class="home-bar">
       <label>Base:</label>
       <div class="addr-wrap" style="flex:1">
@@ -1085,9 +1112,9 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
   <div class="settings-section">
     <div class="settings-section-title">Appearance — Light / Dark</div>
     <div class="theme-toggle-row">
-      <button class="theme-btn" id="theme-btn-light" onclick="setThemeMode('light')"><span class="theme-icon">☀️</span>Light</button>
-      <button class="theme-btn" id="theme-btn-dark" onclick="setThemeMode('dark')"><span class="theme-icon">🌙</span>Dark</button>
-      <button class="theme-btn" id="theme-btn-auto" onclick="setThemeMode('auto')"><span class="theme-icon">🔄</span>Auto</button>
+      <button class="theme-btn" id="theme-btn-light" onclick="setThemeMode('light')"><span class="theme-icon"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg></span>Light</button>
+      <button class="theme-btn" id="theme-btn-dark" onclick="setThemeMode('dark')"><span class="theme-icon"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></span>Dark</button>
+      <button class="theme-btn" id="theme-btn-auto" onclick="setThemeMode('auto')"><span class="theme-icon"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 8h7M12 12h8.5M12 16h7"/></svg></span>Auto</button>
     </div>
     <div class="settings-section-title">Accent color</div>
     <div class="accent-grid" id="accent-grid"><!-- built by buildAccentGrid() --></div>
@@ -1105,8 +1132,8 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
   <div class="settings-section">
     <div class="settings-section-title">Backup &amp; restore</div>
     <div class="backup-row">
-      <button class="btn-backup" onclick="downloadBackup()">⬇️ Backup data</button>
-      <button class="btn-restore" onclick="document.getElementById('restore-file-input').click()">⬆️ Restore</button>
+      <button class="btn-backup" onclick="downloadBackup()">Backup data</button>
+      <button class="btn-restore" onclick="document.getElementById('restore-file-input').click()">Restore</button>
       <input type="file" id="restore-file-input" accept=".json" style="display:none" onchange="restoreBackup(event)">
     </div>
     <div class="backup-note">Backup saves all your visits, patients, and settings to one file you can keep safe (email it to yourself, save to Files/Drive). If you switch phones or clear your browser, use Restore to bring everything back.</div>
@@ -1120,8 +1147,8 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
   <div class="settings-section">
     <div class="settings-section-title">Pay mode</div>
     <div class="theme-toggle-row">
-      <button class="theme-btn" id="pay-btn-salaried" onclick="setPayMode('salaried')"><span class="theme-icon">💼</span>Salaried</button>
-      <button class="theme-btn" id="pay-btn-ppv" onclick="setPayMode('ppv')"><span class="theme-icon">💵</span>Per visit</button>
+      <button class="theme-btn" id="pay-btn-salaried" onclick="setPayMode('salaried')"><span class="theme-icon"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="12" rx="2"/><path d="M9 8V5h6v3M3.5 13h17"/></svg></span>Salaried</button>
+      <button class="theme-btn" id="pay-btn-ppv" onclick="setPayMode('ppv')"><span class="theme-icon"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M16.5 7.5C16 6 14 5.5 12 5.5c-2.5 0-4.5 1-4.5 3.2 0 4.5 9.3 2.2 9.3 6.7 0 2-2.2 3.1-4.8 3.1-2.3 0-4.3-.8-4.8-2.5"/></svg></span>Per visit</button>
     </div>
     <div class="backup-note" id="pay-mode-note">Salaried: track points only. Per-visit (PPV): also set a dollar rate per category and track your earnings per day and week.</div>
   </div>
@@ -1175,7 +1202,7 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 
   <div class="settings-section">
     <div class="settings-section-title">Saved patients</div>
-    <div id="saved-patients-area" style="font-size:12px;color:var(--text-muted);line-height:1.5"></div>
+    <div id="saved-patients-area" style="font-size:var(--fs-small);color:var(--text-muted);line-height:1.5"></div>
   </div>
 
   <div class="settings-section">
@@ -1183,7 +1210,7 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
     <div class="share-box">
       <p>Send a colleague the link — they sign in with their own account and get their own private data. Nothing of yours is ever visible to them.</p>
       <div style="display:flex;align-items:center;gap:8px">
-        <input type="text" class="form-input" value="https://roundly-app.netlify.app" readonly style="font-size:13px" onclick="this.select()">
+        <input type="text" class="form-input" value="https://roundly-app.netlify.app" readonly onclick="this.select()">
         <button class="btn-set" onclick="copyAppLink()">Copy</button>
       </div>
     </div>
@@ -1191,7 +1218,7 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 
   <div class="settings-section">
     <div class="settings-section-title">Danger zone</div>
-    <button class="btn-danger-outline" onclick="signOutOfApp()">🚪 Sign out of this account</button>
+    <button class="btn-danger-outline" onclick="signOutOfApp()">Sign out of this account</button>
   </div>
 </div>
 
@@ -1497,7 +1524,7 @@ async function saveFile(name,type,text){
     await share.share({files:[uri]});
     return true;
   }catch(e){
-    if(!/cancel/i.test(e?.message||'')) showToast('⚠️ Could not save the file — try again');
+    if(!/cancel/i.test(e?.message||'')) showToast('Could not save the file — try again');
     return false;
   }finally{ files.deleteFile(where).catch(()=>{}); }
 }
@@ -1550,7 +1577,7 @@ async function initAuthFlow(){
     onSignedIn(user); // not awaited: the listener below must be on while data loads
   } else {
     document.getElementById('app-loading-overlay').style.display='none';
-    document.getElementById('signin-screen').style.display='flex';
+    document.getElementById('signin-screen').style.display='flex';syncStatusBar();
     // A failed OAuth redirect lands back here with the reason in the URL
     // (hash or query) — show it instead of silently re-presenting the
     // sign-in button, so a person it fails for can tell us why.
@@ -1579,13 +1606,13 @@ async function initAuthFlow(){
       purgeOfflineCopy();
       document.getElementById('app-loading-overlay').style.display='none';
       document.getElementById('app').style.display='none';
-      document.getElementById('signin-screen').style.display='flex';
+      document.getElementById('signin-screen').style.display='flex';syncStatusBar();
     }
   });
 }
 
 function showAppLoading(){
-  document.getElementById('signin-screen').style.display='none';
+  document.getElementById('signin-screen').style.display='none';syncStatusBar();
   document.getElementById('app-loading-overlay').style.display='flex';
 }
 // Supabase keeps the login under this name (its default for our project).
@@ -1818,14 +1845,14 @@ function openVisitMenu(id){
   wrap.id='vm-backdrop';wrap.className='qt-backdrop';
   wrap.innerHTML=`<div class="qt-sheet" role="dialog" aria-label="${escAttr(v.name)} actions">
     <div class="qt-head"><div class="qt-name">${escAttr(v.name)}</div><div class="qt-phone">${escAttr(v.addr)}</div></div>
-    <button class="qt-item" data-vm="done">${v.status==='done'?'↩️ Not done yet':'✅ Mark done'}</button>
-    ${open?`<button class="qt-item" data-vm="confirm">${v.status==='confirmed'?'↩️ Remove confirmation':'👍 Mark confirmed'}</button>`:''}
-    ${v.phone?`<button class="qt-item" data-vm="text">💬 Text or call</button>`:''}
-    <button class="qt-item" data-vm="edit">✏️ Edit visit</button>
-    <button class="qt-item" data-vm="nav">🧭 Navigate</button>
-    <button class="qt-item" data-vm="patient">🩺 Doctors &amp; notes</button>
-    <button class="qt-item" data-vm="skip">${v.status==='skipped'?'↩️ Unskip':'⏭ Skip this visit'}</button>
-    <button class="qt-item" data-vm="delete" style="color:var(--red)">🗑 Delete visit</button>
+    <button class="qt-item" data-vm="done">${v.status==='done'?ico('undo','in')+'Not done yet':ico('check','in')+'Mark done'}</button>
+    ${open?`<button class="qt-item" data-vm="confirm">${v.status==='confirmed'?ico('undo','in')+'Remove confirmation':ico('cal','in')+'Mark confirmed'}</button>`:''}
+    ${v.phone?`<button class="qt-item" data-vm="text">${ico('msg','in')}Text or call</button>`:''}
+    <button class="qt-item" data-vm="edit">${ico('edit','in')}Edit visit</button>
+    <button class="qt-item" data-vm="nav">${ico('nav','in')}Navigate</button>
+    <button class="qt-item" data-vm="patient">${ico('note','in')}Doctors &amp; notes</button>
+    <button class="qt-item" data-vm="skip">${v.status==='skipped'?ico('undo','in')+'Unskip':ico('skip','in')+'Skip this visit'}</button>
+    <button class="qt-item" data-vm="delete" style="color:var(--red)">${ico('trash','in')}Delete visit</button>
     <button class="qt-item qt-cancel" data-vm="cancel">Cancel</button>
   </div>`;
   document.body.appendChild(wrap);
@@ -1950,7 +1977,7 @@ async function flushOutbox(){
         // Ten failures smells like a permanent server rejection, not
         // connectivity — drop it rather than blocking the queue forever.
         outbox.shift(); saveOutbox();
-        showToast('⚠️ One change couldn\'t sync after repeated tries and was dropped');
+        showToast('One change couldn\'t sync after repeated tries and was dropped');
         continue;
       }
       saveOutbox(); scheduleFlush(30000);
@@ -2020,9 +2047,9 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 
 function updateSyncBadge(){
   const el=document.getElementById('sync-badge'); if(!el) return;
-  if(navigator.onLine===false){ el.textContent='📴 Offline'; el.className='sync-badge off'; el.style.display='inline-flex'; }
-  else if(outbox.length){ el.textContent=`⏳ ${outbox.length} to sync`; el.className='sync-badge pending'; el.style.display='inline-flex'; }
-  else if(loadFailed){ el.textContent='📴 No connection'; el.className='sync-badge off'; el.style.display='inline-flex'; }
+  if(navigator.onLine===false){ el.textContent='Offline'; el.className='sync-badge off'; el.style.display='inline-flex'; }
+  else if(outbox.length){ el.textContent=`${outbox.length} to sync`; el.className='sync-badge pending'; el.style.display='inline-flex'; }
+  else if(loadFailed){ el.textContent='No connection'; el.className='sync-badge off'; el.style.display='inline-flex'; }
   else el.style.display='none';
 }
 // Refetch when the PWA comes back to the foreground with stale data.
@@ -2158,7 +2185,7 @@ async function loadAllDataFromSupabase(){
   // opening a patient sheet would show blank notes over real DB data, and one
   // edit would overwrite them. Block notes writes until a clean load.
   patientsLoaded = !patientsRes.error;
-  if(patientsRes.error&&!failedBefore) showToast('⚠️ Couldn\'t load saved patients — refresh before editing notes');
+  if(patientsRes.error&&!failedBefore) showToast('Couldn\'t load saved patients — refresh before editing notes');
   savedPatients = (patientsRes.data||[]).map(r=>({
     name:r.name, addr:r.addr, phone:r.phone||'',
     cat:r.cat||null, type:r.type||null, dur:r.dur!=null?Number(r.dur):null,
@@ -2180,7 +2207,7 @@ async function loadAllDataFromSupabase(){
     // whole-row upsert in saveUserSettings would overwrite their real
     // cat_points/custom_cats/cat_pay/home base with these defaults.
     settingsLoaded = false;
-    if(!failedBefore) showToast('⚠️ Couldn\'t load your settings — refresh before changing them');
+    if(!failedBefore) showToast('Couldn\'t load your settings — refresh before changing them');
   } else {
     // First-ever login — create their settings row with defaults
     const {error:insErr} = await sb.from('user_settings').insert({
@@ -2193,8 +2220,8 @@ async function loadAllDataFromSupabase(){
   document.getElementById('home-addr').value=homeCoords.label;
   // Last, so it isn't overwritten by the patients/settings warnings above.
   if((visitsRes.error||extraRes.error)&&!failedBefore) showToast(keepOld
-    ? '⚠️ Couldn\'t refresh — showing your last loaded visits'
-    : '⚠️ Couldn\'t load your visits — check your connection and reopen the app');
+    ? 'Couldn\'t refresh — showing your last loaded visits'
+    : 'Couldn\'t load your visits — check your connection and reopen the app');
   // refreshIfStale() uses this to decide when to re-pull. After a failure, the
   // next return to the app tries again, and so does a timer: the phone often
   // never announces that a weak signal came back.
@@ -2233,7 +2260,7 @@ function settingsRow(){
 async function saveUserSettings(){
   if(!currentUser) return false;
   if(!settingsLoaded){
-    showToast('⚠️ Settings didn\'t load — refresh the app before changing them');
+    showToast('Settings didn\'t load — refresh the app before changing them');
     return false;
   }
   const error=await writeSettingsRow();
@@ -2260,12 +2287,21 @@ function loadPinFromLocal(){
 
 // ─── THEME (light/dark) ────────────────────────────────────────────────────────
 function setThemeMode(mode){themeMode=mode;saveUserSettings();applyTheme();}
+// iPhone app: keep the clock and battery readable. Sign-in, lock and Drive Mode
+// are dark whatever the theme, so they need white. Call when one shows or hides.
+function syncStatusBar(){
+  const dark=document.documentElement.getAttribute('data-theme')==='dark'
+    ||document.getElementById('signin-screen').style.display!=='none'
+    ||document.getElementById('lock-screen').classList.contains('show')
+    ||driveIsOpen();
+  nativePlugin('SystemBars')?.setStyle({style:dark?'DARK':'LIGHT'}).catch(()=>{});
+}
 function applyTheme(){
   let effective=themeMode;
   if(themeMode==='auto') effective=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
   if(effective==='dark') document.documentElement.setAttribute('data-theme','dark');
   else document.documentElement.removeAttribute('data-theme');
-  nativePlugin('SystemBars')?.setStyle({style:effective==='dark'?'DARK':'LIGHT'}).catch(()=>{}); // clock and battery stay readable
+  syncStatusBar();
   document.querySelectorAll('.theme-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('theme-btn-'+themeMode)?.classList.add('active');
   if(leafletMap){
@@ -2297,7 +2333,7 @@ function buildAccentGrid(){
 }
 function chooseAccent(id){
   accentId=id;saveUserSettings();applyAccent();buildAccentGrid();
-  showToast('🎨 Theme updated');
+  showToast('Theme updated');
 }
 
 // ─── PIN LOCK ─────────────────────────────────────────────────────────────────
@@ -2363,7 +2399,7 @@ async function handlePinComplete(){
       pinSetupStage=null;pinEntryBuffer='';
       hideLockScreen();
       buildSettingsRows();
-      showToast('🔒 PIN set successfully');
+      showToast('PIN set successfully');
     } else {
       document.getElementById('lock-error').textContent="PINs didn't match — try again";
       pinSetupStage='first';pinEntryBuffer='';pinSetupFirst='';
@@ -2399,13 +2435,13 @@ async function handlePinComplete(){
   }
 }
 function showLockScreen(){
-  document.getElementById('lock-screen').classList.add('show');
+  document.getElementById('lock-screen').classList.add('show');syncStatusBar();
   document.getElementById('lock-sub').textContent='Enter your PIN to continue';
   document.getElementById('lock-error').textContent='';
   pinEntryBuffer='';pinSetupStage=null;updateLockDots();
 }
 function hideLockScreen(){
-  document.getElementById('lock-screen').classList.remove('show');
+  document.getElementById('lock-screen').classList.remove('show');syncStatusBar();
 }
 // ─── IDLE RE-LOCK (automatic logoff, HIPAA §164.312(a)(2)(iii)) ───────────────
 // When a PIN is set, re-lock after 15 minutes without interaction — including
@@ -2468,7 +2504,7 @@ function forgotPin(){
 // on this device. This remains useful as a personal export/portability
 // option (e.g. to keep an offline copy, or move data into a fresh account).
 async function downloadBackup(){
-  if(usingCopy||loadFailed){ showToast('📴 Not everything is loaded yet — back up when you have signal'); return; }
+  if(usingCopy||loadFailed){ showToast('Not everything is loaded yet — back up when you have signal'); return; }
   const backup={
     _roundlyBackupVersion:4,
     exportedAt:new Date().toISOString(),
@@ -2479,7 +2515,7 @@ async function downloadBackup(){
     // score 0 points in a fresh account.
     customCats,customTypes
   };
-  if(await saveFile(`roundly_backup_${todayStr()}.json`,'application/json',JSON.stringify(backup,null,2))) showToast('⬇️ Backup saved');
+  if(await saveFile(`roundly_backup_${todayStr()}.json`,'application/json',JSON.stringify(backup,null,2))) showToast('Backup saved');
 }
 async function restoreBackup(evt){
   const file=evt.target.files[0];
@@ -2489,7 +2525,7 @@ async function restoreBackup(evt){
     try{
       const data=JSON.parse(reader.result);
       if(!data || !Array.isArray(data.visits)){
-        showToast('⚠️ That file doesn\'t look like a Roundly backup');
+        showToast('That file doesn\'t look like a Roundly backup');
         return;
       }
       if(!confirm('This will ADD the visits/patients from this backup into your current account (it will not delete what you already have). Continue?')) return;
@@ -2525,7 +2561,7 @@ async function restoreBackup(evt){
           const {error}=await sb.from('visits').insert(rows);
           if(error) failures.push('visits');
         }
-        if(dropped&&!failures.includes('visits')) showToast(`⚠️ ${dropped} visit${dropped>1?'s':''} in the file had no name/date and were skipped`);
+        if(dropped&&!failures.includes('visits')) showToast(`${dropped} visit${dropped>1?'s':''} in the file had no name/date and were skipped`);
       }
       if(data.extraPoints?.length){
         const rows=data.extraPoints.filter(e=>e && e.label && dateOk(e.date) && isFinite(Number(e.pts)))
@@ -2598,10 +2634,10 @@ async function restoreBackup(evt){
       }
       await loadAllDataFromSupabase();
       closeAllPanels();renderAll();
-      if(failures.length) showToast(`⚠️ Restore incomplete — ${failures.join(', ')} didn't save. Check your connection and try again.`);
+      if(failures.length) showToast(`Restore incomplete — ${failures.join(', ')} didn't save. Check your connection and try again.`);
       else showToast('✓ Backup data merged into your account');
     }catch(e){
-      showToast('⚠️ Could not read that file — make sure it\'s a Roundly backup .json');
+      showToast('Could not read that file — make sure it\'s a Roundly backup .json');
     }
   };
   reader.readAsText(file);
@@ -2626,7 +2662,7 @@ function renderAccountArea(){
       <button class="btn-signout" onclick="signOutOfApp()">Sign out</button>
     </div>
     <div class="sync-note">✓ Signed in with ${currentUser.provider}. Your visits, patients, and settings are saved to your account and stay private — no one else can see them, and they'll be here if you sign in from a different device.</div>
-    <button class="btn-delete-data" onclick="deleteMyAccount()">🗑️ Delete my account and data</button>`;
+    <button class="btn-delete-data" onclick="deleteMyAccount()">Delete my account and data</button>`;
 }
 // Permanent erasure of the login and every row it owns, in one database step
 // (delete_my_account(), see supabase/migrations): all of it goes or none does.
@@ -2638,7 +2674,7 @@ async function deleteMyAccount(){
   if((typed||'').trim().toUpperCase()!=='DELETE'){ showToast('Deletion cancelled'); return; }
   const uid=currentUser.id;
   const {error}=await sb.rpc('delete_my_account');
-  if(error){ showToast('⚠️ Nothing was deleted — check your connection and try again'); return; }
+  if(error){ showToast('Nothing was deleted — check your connection and try again'); return; }
   try{
     localStorage.removeItem('roundlyPinHash_'+uid);
     localStorage.removeItem(pinFailKey());
@@ -2686,7 +2722,7 @@ function buildSettingsRows(){
         <span class="setting-name">${escAttr(TYPE_LABELS[k]||k)}</span>
         <button class="setting-remove-btn" onclick="removeCustomType('${k}')" title="Remove type">✕</button>
       </div>`).join('')
-    : `<div style="font-size:12px;color:var(--text-muted);line-height:1.4">Built-in types (Wound Care, Labwork, PICC, etc.) are always available. Add your own below.</div>`;
+    : `<div style="font-size:var(--fs-small);color:var(--text-muted);line-height:1.4">Built-in types (Wound Care, Labwork, PICC, etc.) are always available. Add your own below.</div>`;
   renderAccountArea();
   renderSavedPatientsArea();
   const badge=document.getElementById('pin-status-badge');
@@ -2704,10 +2740,10 @@ function renderSavedPatientsArea(){
     savedPatients.map(p=>`
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--gray-100)">
         <div class="tap" data-open-patient="${escAttr(p.name)}" style="min-width:0;flex:1" title="Start a new visit for this patient">
-          <div style="font-size:13px;color:var(--text);font-weight:500">${escAttr(p.name)}</div>
-          <div style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px">${escAttr(p.addr)}</div>
+          <div style="font-size:var(--fs-body);color:var(--text);font-weight:500">${escAttr(p.name)}</div>
+          <div style="font-size:var(--fs-small);color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px">${escAttr(p.addr)}</div>
         </div>
-        <button data-remove-patient="${escAttr(p.name)}" aria-label="Remove saved patient" style="background:none;border:none;color:var(--red);font-size:13px;cursor:pointer;padding:4px">✕</button>
+        <button data-remove-patient="${escAttr(p.name)}" aria-label="Remove saved patient" style="background:none;border:none;color:var(--red);font-size:var(--fs-body);cursor:pointer;padding:4px">✕</button>
       </div>`).join('')+`</div>`;
   el.querySelectorAll('[data-remove-patient]').forEach(btn=>{
     btn.addEventListener('click',()=>removeSavedPatient(btn.getAttribute('data-remove-patient')));
@@ -2741,7 +2777,7 @@ async function removeSavedPatient(name){
   // Server first: this delete takes notes + doctor links with it and has no
   // undo, so a silent failure must not leave the UI claiming it happened.
   const {error}=await sb.from('saved_patients').delete().eq('user_id',currentUser.id).eq('name',name);
-  if(error){ showToast('⚠️ Couldn\'t remove — check connection'); return; }
+  if(error){ showToast('Couldn\'t remove — check connection'); return; }
   savedPatients=savedPatients.filter(p=>p.name!==name);
   renderSavedPatientsArea();
 }
@@ -2758,7 +2794,7 @@ async function saveSettings(){
   });
   const ok=await saveUserSettings();
   buildCatDropdown();closeAllPanels();renderAll();
-  if(ok==='queued') showToast('📴 Settings saved on this device — will sync when back online');
+  if(ok==='queued') showToast('Settings saved on this device — will sync when back online');
   else if(ok) showToast('✓ Settings saved!');
 }
 // Reflect the current pay mode across the UI: Settings toggle + rate editor
@@ -3094,8 +3130,8 @@ function setPdSaveState(txt){
 }
 async function saveClientNotes(name,notes){
   if(!patientsLoaded){
-    setPdSaveState('⚠️ Not saved');
-    showToast('⚠️ Patients didn\'t load — refresh before editing notes (saving now could overwrite them)');
+    setPdSaveState('Not saved');
+    showToast('Patients didn\'t load — refresh before editing notes (saving now could overwrite them)');
     return false;
   }
   const p=getOrInitPatient(name);
@@ -3111,7 +3147,7 @@ async function saveClientNotes(name,notes){
     // Queue it — dictated notes must survive a dead zone. The badge + the
     // sheet indicator both show it's pending.
     queueWrite({kind:'patient-upsert',name:p.name,row:{name:p.name,addr:p.addr||'',notes}});
-    setPdSaveState('📴 Will sync');
+    setPdSaveState('Will sync');
     return true;
   }
   setPdSaveState('✓ Saved');
@@ -3153,7 +3189,7 @@ async function linkDoctorToPatient(name,providerId){
   );
   if(error){
     queueWrite({kind:'patient-upsert',name:p.name,row:{name:p.name,addr:p.addr||'',provider_ids:p.providerIds}});
-    showToast('📴 Doctor linked on this device — will sync when back online');
+    showToast('Doctor linked on this device — will sync when back online');
   }
 }
 async function unlinkDoctorFromPatient(name,providerId){
@@ -3165,7 +3201,7 @@ async function unlinkDoctorFromPatient(name,providerId){
   );
   if(error){
     queueWrite({kind:'patient-upsert',name:p.name,row:{name:p.name,addr:p.addr||'',provider_ids:p.providerIds}});
-    showToast('📴 Doctor removed on this device — will sync when back online');
+    showToast('Doctor removed on this device — will sync when back online');
   }
 }
 // Search the national NPI (NPPES) registry via the Netlify proxy (the browser
@@ -3227,7 +3263,7 @@ function setupNameAutocomplete(){
     dd.innerHTML=`<div class="addr-group-label">Saved patients</div>`+matches.map((p,i)=>
       `<div class="addr-option addr-option-saved" data-idx="${i}">
         <strong>${escAttr(p.name)}</strong>
-        <div class="opt-sub">📍 ${escAttr(p.addr)}</div>
+        <div class="opt-sub">${escAttr(p.addr)}</div>
       </div>`).join('');
     dd.classList.add('open');dd._matches=matches;
   });
@@ -3678,15 +3714,15 @@ async function setHomeBase(){
         document.getElementById('home-confirmed-text').textContent=`Matched to: ${d[0].display_name}`;
         document.getElementById('home-confirmed').classList.add('show');
       } else {
-        showToast('⚠️ Could not verify that address — try format: Street, City, State');
+        showToast('Could not verify that address — try format: Street, City, State');
         return;
       }
     }catch(e){
-      showToast('⚠️ Search unavailable — check your connection and try again');
+      showToast('Search unavailable — check your connection and try again');
       return;
     }
   }
-  await saveUserSettings();showToast('🏠 Home base updated');
+  await saveUserSettings();showToast('Home base updated');
   mapNeedsFit=true;renderAll();
   if(leafletMap&&currentView!=='map')leafletMap.setView([homeCoords.lat,homeCoords.lng],11);
 }
@@ -3735,7 +3771,7 @@ async function doSubmitVisitForm(){
   if(!coords){
     document.getElementById('geo-warn-box').classList.add('show');
     document.getElementById('geo-confirm-box').classList.remove('show');
-    showToast('⚠️ Could not locate that address — visit saved without map pin');
+    showToast('Could not locate that address — visit saved without map pin');
   }
 
   // Quick-add captures partial info → flag needs_details. Saving through the
@@ -3758,7 +3794,7 @@ async function doSubmitVisitForm(){
     if(updErr){
       // Keep the edit locally and queue it — it replays when signal returns.
       queueWrite({kind:'visit-update',id:v.id,payload:updPayload});
-      showToast('📴 Saved on this device — will sync when back online');
+      showToast('Saved on this device — will sync when back online');
     }
     Object.assign(v,{name,addr,date,time,dur,type,cat,notes,phone,pay:payVal,needsDetails:false,coords:finalCoords,num:newNum});
     if(date!==oldDate) await renumberDay(oldDate); // close the gap left behind
@@ -3772,7 +3808,7 @@ async function doSubmitVisitForm(){
       pay:payVal, needs_details:quick, status:'pending', lat:coords?.lat??null, lng:coords?.lng??null
     }).select().single();
     if(error || !data){
-      showToast('⚠️ Could not save visit — check your connection and try again');
+      showToast('Could not save visit — check your connection and try again');
       return;
     }
     visits.push({
@@ -3783,7 +3819,7 @@ async function doSubmitVisitForm(){
     });
     await upsertSavedPatient(name,addr,coords,cat,type,dur,phone);
     resetForm();closeAllPanels();
-    showToast(quick?`⚡ ${name} added — add details when ready`:`✓ ${name} added — ${pts} pts`);renderAll();
+    showToast(quick?`${name} added — add details when ready`:`✓ ${name} added — ${pts} pts`);renderAll();
   }
 }
 function resetForm(){
@@ -3882,12 +3918,12 @@ function openQuickText(id){
   wrap.id='qt-backdrop';wrap.className='qt-backdrop';
   wrap.innerHTML=`<div class="qt-sheet" role="dialog" aria-label="Text ${escAttr(v.name)}">
     <div class="qt-head"><div class="qt-name">${escAttr(v.name)}</div><div class="qt-phone">${escAttr(phone)}</div></div>
-    <a class="qt-item qt-call" href="tel:${digits}">📞 Call</a>
+    <a class="qt-item qt-call" href="tel:${digits}">${ico('phone','in')}Call</a>
     ${(()=>{ // ETA-aware preset first when we can project an arrival time
       const qp=[...QUICK_TEXT_PRESETS];
       const qe=computeEtas(v.date).etas[v.id];
       if(qe) qp.unshift(`On my way — should be there around ${fmtClock(qe)}.`);
-      return qp.map(m=>`<a class="qt-item" href="${smsHref(phone,m)}">💬 ${escAttr(m)}</a>`).join('');
+      return qp.map(m=>`<a class="qt-item" href="${smsHref(phone,m)}">${escAttr(m)}</a>`).join('');
     })()}
     <div class="qt-custom-row">
       <input class="form-input" id="qt-custom-input" placeholder="Custom message…" autocomplete="off" enterkeyhint="send">
@@ -3982,7 +4018,7 @@ function renderPatientSheet(){
             <div class="pd-doc-name">${escAttr(d.name)}</div>
             ${sub?`<div class="pd-doc-sub">${escAttr(sub)}</div>`:''}
           </div>
-          ${digits?`<a class="pd-call" href="tel:${digits}">📞</a>`:''}
+          ${digits?`<a class="pd-call" href="tel:${digits}" aria-label="Call ${escAttr(d.name)}">${ico('phone')}</a>`:''}
           <button class="pd-unlink" data-pd-unlink="${d.id}" aria-label="Remove doctor">✕</button>
         </div>`;
       }).join('')
@@ -3993,7 +4029,7 @@ function renderPatientSheet(){
     addHtml=`<div class="pd-add">
       <div class="pd-add-row">
         <input class="form-input pd-input" id="pd-search" placeholder="Type a doctor or practice name…" value="${escAttr(pdState.query||'')}" autocomplete="off">
-        <button class="pd-btn" data-pd-do-search="1">🔎</button>
+        <button class="pd-btn" data-pd-do-search="1" aria-label="Search">${ico('search')}</button>
       </div>
       <div id="pd-results">${pdResultsHtml()}</div>
       <div class="pd-manual-lbl">or add by hand</div>
@@ -4007,7 +4043,7 @@ function renderPatientSheet(){
 
   wrap.innerHTML=`<div class="qt-sheet pd-sheet" role="dialog" aria-label="${escAttr(name)} reference">
     <div class="qt-head"><div class="qt-name">${escAttr(name)}</div><div class="qt-phone">Doctors &amp; notes</div></div>
-    <div class="pd-section-lbl">📇 Doctors</div>
+    <div class="pd-section-lbl">Doctors</div>
     ${docsHtml}
     ${pdState.adding?'':`<button class="pd-add-toggle" data-pd-add="1">＋ Add doctor</button>`}
     ${addHtml}
@@ -4017,9 +4053,9 @@ function renderPatientSheet(){
       if(!hist.length) return '';
       const rows=hist.slice(0,6).map(h=>`<div class="pd-hist-row"><span>${getDayLabel(h.date)}${h.date===todayStr()?' · today':''}</span><span class="pd-hist-st st-${h.status}">${h.status}</span></div>`).join('');
       const more=hist.length>6?`<div class="pd-hist-row" style="color:var(--text-muted)">+ ${hist.length-6} more</div>`:'';
-      return `<div class="pd-section-lbl">📅 Visit history (${hist.length})</div><div class="pd-hist">${rows}${more}</div>`;
+      return `<div class="pd-section-lbl">Visit history (${hist.length})</div><div class="pd-hist">${rows}${more}</div>`;
     })()}
-    <div class="pd-section-lbl">📝 Notes <span class="pd-hint">— dictate with your keyboard mic</span> <span id="pd-save-state" class="pd-hint"></span></div>
+    <div class="pd-section-lbl">Notes <span class="pd-hint">— dictate with your keyboard mic</span> <span id="pd-save-state" class="pd-hint"></span></div>
     <textarea class="pd-notes" id="pd-notes" placeholder="Anything to remember for this client (reference only — not charting)">${escAttr(notes)}</textarea>
     <button class="qt-item qt-cancel" data-pd-close="1">Done</button>
   </div>`;
@@ -4157,7 +4193,7 @@ function enterDriveMode(){
   const i=route.findIndex(v=>v.status==='pending'||v.status==='confirmed');
   driveIndex=i>=0?i:0;
   const dm=document.getElementById('drive-mode');
-  dm.classList.add('open');dm.setAttribute('aria-hidden','false');
+  dm.classList.add('open');syncStatusBar();dm.setAttribute('aria-hidden','false');
   document.body.style.overflow='hidden';
   acquireWakeLock();
   startDriveWatch();
@@ -4165,7 +4201,7 @@ function enterDriveMode(){
 }
 function exitDriveMode(){
   const dm=document.getElementById('drive-mode');
-  dm.classList.remove('open');dm.setAttribute('aria-hidden','true');
+  dm.classList.remove('open');syncStatusBar();dm.setAttribute('aria-hidden','true');
   document.body.style.overflow='';
   releaseWakeLock();
   stopDriveWatch();
@@ -4207,17 +4243,17 @@ function renderDriveMode(){
   const miles=li?li.miles.toFixed(1)+' mi':'';
   const st=DM_STATUS[v.status]||DM_STATUS.pending;
   const chips=[v.time, v.dur+'m', escAttr(CAT_LABELS[v.cat]||v.cat), escAttr(TYPE_LABELS[v.type]||v.type)];
-  if(miles) chips.push('🚗 '+miles);
+  if(miles) chips.push(miles);
   const dmProj=computeEtas(driveDate||listSelectedDate);
   if(dmProj.etas[v.id]) chips.push('ETA ~'+fmtClock(dmProj.etas[v.id]));
   if(isPPV()) chips.push(fmtMoney(getPay(v)));
   const hasPhone=!!(v.phone&&v.phone.trim());
   const progLbl=remaining===0
-    ? `🎉 All ${total} stop${total>1?'s':''} complete!`
+    ? `All ${total} stop${total>1?'s':''} complete!`
     : `${getDayLabel(driveDate)} · Stop ${driveIndex+1} of ${total}`;
   dm.innerHTML=`
     <div class="dm-top">
-      <div class="dm-title">🚗 Drive Mode</div>
+      <div class="dm-title">Drive Mode</div>
       <button class="dm-close" onclick="exitDriveMode()" aria-label="Exit drive mode">✕</button>
     </div>
     <div class="dm-progress">
@@ -4233,13 +4269,13 @@ function renderDriveMode(){
         <div class="dm-name">${escAttr(v.name)}</div>
         <div class="dm-addr" onclick="driveAction('nav')">${escAttr(v.addr)}</div>
         <div class="dm-chips">${chips.map(c=>`<span class="dm-chip">${c}</span>`).join('')}</div>
-        ${driveArrivedFor===v.id&&v.status!=='done'?`<div class="dm-arrive">📍 Looks like you've arrived <button class="dm-arrive-btn" onclick="driveAction('done')">✓ Mark done</button></div>`:''}
-        ${v.notes?`<div class="dm-notes">💬 ${escAttr(v.notes)}</div>`:''}
+        ${driveArrivedFor===v.id&&v.status!=='done'?`<div class="dm-arrive">Looks like you've arrived <button class="dm-arrive-btn" onclick="driveAction('done')">✓ Mark done</button></div>`:''}
+        ${v.notes?`<div class="dm-notes">${escAttr(v.notes)}</div>`:''}
         <div class="dm-actions">
-          <button class="dm-nav-btn" onclick="driveAction('nav')">🧭 Navigate${miles?' · '+miles:''}</button>
+          <button class="dm-nav-btn" onclick="driveAction('nav')">${ico('nav','in')}Navigate${miles?' · '+miles:''}</button>
           ${hasPhone?`<div class="dm-row">
-            <button class="dm-mini" onclick="driveAction('text')">💬 Text</button>
-            <button class="dm-mini" onclick="driveAction('call')">📞 Call</button>
+            <button class="dm-mini" onclick="driveAction('text')">${ico('msg','in')}Text</button>
+            <button class="dm-mini" onclick="driveAction('call')">${ico('phone','in')}Call</button>
           </div>`:''}
           <div class="dm-status-row">
             <button class="dm-confirm" onclick="driveAction('confirm')">${v.status==='confirmed'?'Unconfirm':'Confirm'}</button>
@@ -4280,7 +4316,7 @@ async function rolloverYesterday(){
     v.date=today; v.num=num;
   }
   renderAll();
-  showToast(`📆 Moved ${leftover.length} visit${leftover.length>1?'s':''} to today`);
+  showToast(`Moved ${leftover.length} visit${leftover.length>1?'s':''} to today`);
 }
 // Duplicate a day's (non-skipped) visits onto another date as fresh pending
 // visits — home health recurs weekly, so the default target is +7 days.
@@ -4295,7 +4331,7 @@ function openCopyDay(){
   wrap.innerHTML=`<div class="qt-sheet" role="dialog" aria-label="Copy day">
     <div class="qt-head"><div class="qt-name">Copy ${getDayLabel(src)}</div><div class="qt-phone">${stops.length} visit${stops.length>1?'s':''} → new date, all pending</div></div>
     <input type="date" class="form-input" id="cd-date" value="${dflt}" style="margin-top:8px">
-    <button class="qt-item" data-cd-go="1" style="background:var(--accent-grad);color:white">📋 Copy visits</button>
+    <button class="qt-item" data-cd-go="1" style="background:var(--accent-grad);color:white">Copy visits</button>
     <button class="qt-item qt-cancel" data-cd-cancel="1">Cancel</button>
   </div>`;
   document.body.appendChild(wrap);
@@ -4312,7 +4348,7 @@ function openCopyDay(){
       pay:v.pay??null, needs_details:false, lat:v.coords?.lat??null, lng:v.coords?.lng??null
     }));
     const {data,error}=await sb.from('visits').insert(rows).select();
-    if(error||!data){showToast('⚠️ Could not copy — check connection');e.target.disabled=false;e.target.textContent='📋 Copy visits';return;}
+    if(error||!data){showToast('Could not copy — check connection');e.target.disabled=false;e.target.textContent='Copy visits';return;}
     data.forEach(r=>visits.push({
       id:r.id, num:r.num, name:r.name, addr:r.addr, date:r.date, time:r.time, dur:r.dur,
       type:r.type, cat:r.cat, notes:r.notes||'', status:r.status, phone:r.phone||'',
@@ -4321,7 +4357,7 @@ function openCopyDay(){
     }));
     wrap.remove();
     listSelectedDate=target; mapNeedsFit=true; updateDateStripLabel(); renderAll();
-    showToast(`📋 Copied ${data.length} visit${data.length>1?'s':''} to ${getDayLabel(target)}`);
+    showToast(`Copied ${data.length} visit${data.length>1?'s':''} to ${getDayLabel(target)}`);
   });
 }
 async function deleteVisit(id){
@@ -4333,7 +4369,7 @@ async function deleteVisit(id){
   const snap={...v, coords:v.coords?{...v.coords}:null};
   const date=v.date;
   const {error}=await sb.from('visits').delete().eq('id',id).eq('user_id',currentUser.id);
-  if(error){showToast('⚠️ Couldn\'t delete — check connection and try again');return false;}
+  if(error){showToast('Couldn\'t delete — check connection and try again');return false;}
   visits=visits.filter(x=>x.id!==id);
   renderAll();
   await renumberDay(date);
@@ -4350,7 +4386,7 @@ async function restoreDeletedVisit(snap){
     phone:snap.phone||null, pay:snap.pay??null, needs_details:snap.needsDetails??false,
     lat:snap.coords?.lat??null, lng:snap.coords?.lng??null
   }).select().single();
-  if(error||!data){ showToast('⚠️ Could not undo — check connection'); return; }
+  if(error||!data){ showToast('Could not undo — check connection'); return; }
   visits.push({
     id:data.id, num:data.num, name:data.name, addr:data.addr, date:data.date, time:data.time,
     dur:data.dur, type:data.type, cat:data.cat, notes:data.notes||'', status:data.status,
@@ -4359,7 +4395,7 @@ async function restoreDeletedVisit(snap){
   });
   renderAll();
   await renumberDay(data.date); // resolve any num collision from the re-insert
-  showToast(`↩️ Restored ${data.name}`);
+  showToast(`Restored ${data.name}`);
 }
 function navTo(id){
   const v=visits.find(v=>v.id===id);
@@ -4391,16 +4427,16 @@ async function doAddExtraPoints(){
   const { data, error } = await sb.from('extra_points').insert({
     user_id:currentUser.id, label, date, pts
   }).select().single();
-  if(error || !data){showToast('⚠️ Could not save — check your connection');return;}
+  if(error || !data){showToast('Could not save — check your connection');return;}
   extraPoints.push({id:data.id,label:data.label,date:data.date,pts:Number(data.pts)});
-  closeAllPanels();showToast(`⭐ Added ${pts} pts — ${label}`);renderAll();
+  closeAllPanels();showToast(`Added ${pts} pts — ${label}`);renderAll();
 }
 async function deleteExtraPoint(id){
   const snap=extraPoints.find(e=>e.id===id);
   extraPoints=extraPoints.filter(e=>e.id!==id);
   renderAll();
   const {error}=await sb.from('extra_points').delete().eq('id',id).eq('user_id',currentUser.id);
-  if(error && snap){ extraPoints.push(snap); renderAll(); showToast('⚠️ Couldn\'t delete — check connection'); }
+  if(error && snap){ extraPoints.push(snap); renderAll(); showToast('Couldn\'t delete — check connection'); }
 }
 
 // ─── SORT + DATE NAVIGATION FOR VISITS TAB ────────────────────────────────────
@@ -4453,7 +4489,7 @@ function toggleVisitNumDir(){
   showToast(visitNumDir==='asc' ? 'Numbered earliest → latest' : 'Numbered latest → earliest');
 }
 function updateVisitNumDirBtn(){
-  const label = visitNumDir==='asc' ? '🕐 Earliest' : '🕐 Latest';
+  const label = visitNumDir==='asc' ? 'Earliest first' : 'Latest first';
   document.querySelectorAll('.num-dir-btn').forEach(b=>b.textContent=label);
 }
 function shiftListDate(dir){
@@ -4482,9 +4518,14 @@ function fetchWeather(dateStr){
   }
   return wxCache[dateStr];
 }
-function wxIcon(c){
-  if(c>=95)return '⛈'; if((c>=71&&c<=77)||c===85||c===86)return '❄️';
-  if(c>=51)return '🌧'; if(c>=45)return '🌫'; if(c>=2)return '⛅'; return '☀️';
+// Forecast in a few words: "72°", "Storms 80°", "64°, 80% rain". Ordinary skies
+// need no word; the percent shows only when there's a real chance of it.
+function wxText(w,withChance=true){
+  const c=w.code, snow=(c>=71&&c<=77)||c===85||c===86, storm=c>=95;
+  const word=storm?'Storms':snow?'Snow':c>=51?'Rain':c>=45&&c<=48?'Fog':'';
+  const chance=withChance&&w.precip!=null&&w.precip>=25;
+  const showWord=word&&!(chance&&(word==='Rain'||word==='Snow')); // the percent already says it
+  return `${showWord?word+' ':''}${w.hi}°${chance?`, ${w.precip}% ${snow?'snow':'rain'}`:''}`;
 }
 // Line under the date on Visits: what's left, when you're home, the weather.
 let dayWx=null; // forecast for listSelectedDate, once it has loaded
@@ -4497,8 +4538,7 @@ function renderDaySub(){
   else if(listSelectedDate===todayStr()) parts.push(`${left} to go`,`home ~${fmtClock(finish)}`);
   else parts.push(`${day.length} visit${day.length>1?'s':''}`);
   if(dayWx){
-    const rain=parts.length<2&&dayWx.precip!=null&&dayWx.precip>=25?` ${dayWx.precip}%💧`:''; // only where it fits
-    parts.push(`${wxIcon(dayWx.code)} ${dayWx.hi}°${rain}`);
+    parts.push(wxText(dayWx,parts.length<2)); // the chance of rain only where it fits
   }
   document.getElementById('date-strip-sub').textContent=parts.join(' · ');
 }
@@ -4518,7 +4558,7 @@ function updateDateStripLabel(){
   if(ahead>=-0.7&&ahead<=15){
     fetchWeather(wds).then(w=>{
       if(!w||listSelectedDate!==wds) return; // stale response or fetch failed
-      const wx=` · ${wxIcon(w.code)} ${w.hi}°${w.precip!=null&&w.precip>=25?` ${w.precip}%💧`:''}`;
+      const wx=' · '+wxText(w);
       dayWx=w;renderDaySub();
       document.getElementById('map-date-label').textContent=label+wx;
     });
@@ -4656,14 +4696,14 @@ async function optimizeRoute(){
   const savedTxt=savedMi>=0.1?` · saving ~${savedMi.toFixed(1)} mi`:'';
   const what=doneOrdered.length?'Remaining stops optimized from your last visit':'Route optimized';
   showToast(unpinned.length
-    ? `⚡ ${what}${savedTxt} — ${unpinned.length} visit${unpinned.length>1?'s':''} without a pin kept at end`
-    : `⚡ ${what}${savedTxt}!`);
+    ? `${what}${savedTxt} — ${unpinned.length} visit${unpinned.length>1?'s':''} without a pin kept at end`
+    : `${what}${savedTxt}!`);
   let syncFailed=false;
   for(const v of reordered){
     const {error}=await sb.from('visits').update({num:v.num}).eq('id',v.id).eq('user_id',currentUser.id);
     if(error) syncFailed=true;
   }
-  if(syncFailed) showToast('⚠️ Couldn\'t sync new order — check connection');
+  if(syncFailed) showToast('Couldn\'t sync new order — check connection');
 }
 function openFullRoute(){
   const sorted=drivingVisits(listSelectedDate).filter(v=>v.coords);
@@ -4767,7 +4807,7 @@ function renderCalWeekStrip(){
     html+=`<div class="cal-week-day ${isToday?'is-today':''} ${isSelected?'selected':''}" data-date="${ds}">
       <div class="cwd-name">${d.toLocaleDateString('en-US',{weekday:'short'})}</div>
       <div class="cwd-num">${d.getDate()}</div>
-      <div class="cwd-pts">${dayPts>0?'⭐'+dayPts.toFixed(1):''}</div>
+      <div class="cwd-pts">${dayPts>0?dayPts.toFixed(1)+' pts':''}</div>
     </div>`;
   }
   strip.innerHTML=html;
@@ -4818,7 +4858,7 @@ function makePin(v){
   return L.divIcon({html:`<div class="marker-pin${isNext?' next-stop':''}" style="background:${color}">${visitNumber(v)}</div>`,className:'',iconSize:[28,28],iconAnchor:[14,14],popupAnchor:[0,-16]});
 }
 function makeHomePin(){
-  return L.divIcon({html:`<div class="marker-pin" style="background:#1B4F72;width:34px;height:34px;font-size:16px">🏠</div>`,className:'',iconSize:[34,34],iconAnchor:[17,17],popupAnchor:[0,-18]});
+  return L.divIcon({html:`<div class="marker-pin" style="background:#1B4F72;width:34px;height:34px;color:#fff">${ico('home')}</div>`,className:'',iconSize:[34,34],iconAnchor:[17,17],popupAnchor:[0,-18]});
 }
 function updateMapMarkers(){
   if(!leafletMap)return;
@@ -4829,7 +4869,7 @@ function updateMapMarkers(){
   const group=L.featureGroup();
   const routeCoords=[[homeCoords.lat,homeCoords.lng]];
   L.marker([homeCoords.lat,homeCoords.lng],{icon:makeHomePin()})
-    .bindPopup(`<div class="lf-popup"><h4>🏠 Home Base</h4><p>${escAttr(homeCoords.label)}</p></div>`)
+    .bindPopup(`<div class="lf-popup"><h4>Home Base</h4><p>${escAttr(homeCoords.label)}</p></div>`)
     .addTo(group);
   sorted.forEach(v=>{
     if(!v.coords)return;
@@ -4838,20 +4878,20 @@ function updateMapMarkers(){
     L.marker([v.coords.lat,v.coords.lng],{icon:makePin(v)})
       .bindPopup(`<div class="lf-popup">
         <h4>${visitNumber(v)}. ${escAttr(v.name)}</h4>
-        <p>📍 ${escAttr(v.addr)}</p>
-        <p>⏰ ${v.time} &nbsp;|&nbsp; ⏱ ${v.dur} min</p>
+        <p>${escAttr(v.addr)}</p>
+        <p>${v.time} &nbsp;|&nbsp; ${v.dur} min</p>
         <p>
           <span class="pop-tag" style="background:#D6EAF8;color:#1B4F72">${escAttr(CAT_LABELS[v.cat]||v.cat)}</span>
           <span class="pop-tag" style="background:#FDEBD0;color:#A85A0E">${escAttr(TYPE_LABELS[v.type]||v.type)}</span>
-          <span class="pop-tag" style="background:#E8DAEF;color:#6C3483">⭐ ${pts} pts</span>
+          <span class="pop-tag" style="background:#E8DAEF;color:#6C3483">${pts} pts</span>
         </p>
-        ${v.notes?`<p style="font-style:italic;font-size:11px">💬 ${escAttr(v.notes)}</p>`:''}
+        ${v.notes?`<p style="font-style:italic;font-size:var(--fs-small)">${escAttr(v.notes)}</p>`:''}
         <div class="pop-row">
-          ${(v.status==='pending'||v.status==='confirmed')?`<button class="pop-btn" style="background:#1D4ED8" data-action="confirm" data-id="${v.id}">${v.status==='confirmed'?'↩️ Unconfirm':'✓ Confirm'}</button>`:''}
-          <button class="pop-btn" style="background:var(--teal)" data-action="done" data-id="${v.id}">${v.status==='done'?'↩️ Undo':'✅ Done'}</button>
-          <button class="pop-btn" style="background:var(--gray-600)" data-action="edit" data-id="${v.id}">✏️ Edit</button>
+          ${(v.status==='pending'||v.status==='confirmed')?`<button class="pop-btn" style="background:#1D4ED8" data-action="confirm" data-id="${v.id}">${v.status==='confirmed'?'Unconfirm':'✓ Confirm'}</button>`:''}
+          <button class="pop-btn" style="background:var(--teal)" data-action="done" data-id="${v.id}">${v.status==='done'?'Undo':'✓ Done'}</button>
+          <button class="pop-btn" style="background:var(--gray-600)" data-action="edit" data-id="${v.id}">Edit</button>
         </div>
-        <button class="btn-nav" data-action="nav" data-id="${v.id}">🧭 Navigate here</button>
+        <button class="btn-nav" data-action="nav" data-id="${v.id}">Navigate here</button>
       </div>`,{maxWidth:260})
       .addTo(group);
     if(!isSkipped) routeCoords.push([v.coords.lat,v.coords.lng]); // skipped: pin stays, route line doesn't detour
@@ -4977,10 +5017,10 @@ function locateForLabs(userAsked){
     return;
   }
   if(labsLocating) return;
-  labsLocating=true; if(btn){btn.disabled=true;btn.textContent='📍 Locating…';}
+  labsLocating=true; if(btn){btn.disabled=true;btn.textContent='Locating…';}
   const lbl=document.getElementById('labs-origin-lbl');
   if(lbl&&(!labsOrigin||labsOrigin.src!=='gps')) lbl.textContent='Finding your location…';
-  const done=()=>{labsLocating=false; if(btn){btn.disabled=false;btn.textContent='📍 Locate me';}};
+  const done=()=>{labsLocating=false; if(btn){btn.disabled=false;btn.textContent='Locate me';}};
   geoNow(pos=>{
     done();
     const moved=!labsOrigin||labsOrigin.src!=='gps'||haversine(labsOrigin,{lat:pos.coords.latitude,lng:pos.coords.longitude})>0.5;
@@ -5033,17 +5073,17 @@ function renderLabs(){
     ? L.divIcon({html:'<div class="me-dot"></div>',className:'',iconSize:[16,16],iconAnchor:[8,8]})
     : makeHomePin();
   L.marker([o.lat,o.lng],{icon:meIcon,zIndexOffset:1000})
-    .bindPopup(`<div class="lf-popup"><h4>${o.src==='gps'?'📍 You are here':'🏠 Home Base'}</h4></div>`).addTo(labsGroup);
+    .bindPopup(`<div class="lf-popup"><h4>${o.src==='gps'?'You are here':'Home Base'}</h4></div>`).addTo(labsGroup);
   ranked.forEach((l,k)=>{
     const isBest=l===nearest||(l===nearestOpen&&!nearest.st.open);
     const icon=L.divIcon({html:`<div class="marker-pin lab-pin${l.st.open?'':' closed'}${isBest?' nearest':''}">${k+1}</div>`,className:'',iconSize:[28,28],iconAnchor:[14,14],popupAnchor:[0,-16]});
     labsMarkers[l.i]=L.marker([l.lat,l.lng],{icon,zIndexOffset:isBest?500:0})
       .bindPopup(`<div class="lf-popup">
-        <h4>🧪 ${escAttr(l.n)}</h4>
-        <p>📍 ${escAttr(l.addr)}</p>
+        <h4>${escAttr(l.n)}</h4>
+        <p>${escAttr(l.addr)}</p>
         <p><span class="pop-tag" style="background:#F4ECF7;color:#6C3483">~${l.mi.toFixed(1)} mi</span>
            <span class="pop-tag" style="background:${l.st.cls==='open'?'#D1F2EB;color:#0E7C66':l.st.cls==='closed'?'#FADBD8;color:#A93226':'#FDEBD0;color:#A85A0E'}">${escAttr(l.st.t)}</span></p>
-        <button class="btn-nav" data-lab-nav="${l.i}">🧭 Navigate here</button>
+        <button class="btn-nav" data-lab-nav="${l.i}">Navigate here</button>
       </div>`,{maxWidth:260})
       .addTo(labsGroup);
   });
@@ -5078,6 +5118,22 @@ const ICONS={
   car:'<path d="M3 16v-4l2.5-6h13L21 12v4zM3 12h18M6 16v3M18 16v3"/>',
   sort:'<path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/>',
   down:'<path d="M5 9l7 7 7-7"/>',
+  home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  cal:'<rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10.5h16M8.5 3v4M15.5 3v4"/>',
+  star:'<path d="M12 3.5l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 17l-5.3 2.8 1.1-5.9L3.4 9.8l6-.8z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
+  auto:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 8h7M12 12h8.5M12 16h7"/>',
+  bag:'<rect x="3.5" y="8" width="17" height="12" rx="2"/><path d="M9 8V5h6v3M3.5 13h17"/>',
+  dollar:'<path d="M12 3v18M16.5 7.5C16 6 14 5.5 12 5.5c-2.5 0-4.5 1-4.5 3.2 0 4.5 9.3 2.2 9.3 6.7 0 2-2.2 3.1-4.8 3.1-2.3 0-4.3-.8-4.8-2.5"/>',
+  offline:'<path d="M4 4l16 16M5 12a10 10 0 0 1 4-2.400M13 9a10 10 0 0 1 6 3M8.5 15.500a5 5 0 0 1 6-.8"/><circle cx="12" cy="19" r=".6"/>',
+  edit:'<path d="M4 20l1-4.500L16 4.500l3.5 3.500L8.5 19zM13.5 7l3.5 3.5"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/>',
+  undo:'<path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"/>',
+  skip:'<path d="M5 5l9 7-9 7zM18 5v14"/>',
 };
 function ico(name,cls=''){return `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;}
 // '13:05' → ['1:05','PM']
@@ -5103,7 +5159,7 @@ function visitRowHtml(v,etas){
     <div class="vr-time">${t}<small>${ap}</small></div>
     <div class="vr-info">
       <div class="vr-line"><span class="vr-name">${escAttr(v.name)}</span>${v.status==='confirmed'?`<span class="vr-ok" title="Confirmed">${ico('check')}</span>`:''}<span class="vr-cat">${v.needsDetails?'<span class="vr-todo">Add details</span>':cat}</span></div>
-      <div class="vr-line2"><span class="vr-addr">${escAttr(streetOf(v.addr))}</span><span class="vr-facts">${facts}</span></div>
+      <div class="vr-line2"><span class="vr-addr">${escAttr(streetOf(v.addr))} ·</span> <span class="vr-facts">${facts.slice(3)}</span></div>
       ${late?`<div class="vr-late">${late}</div>`:''}
       ${v.notes?`<div class="vr-note">${escAttr(v.notes)}</div>`:''}
     </div>
@@ -5147,13 +5203,13 @@ function renderList(){
   if(!sorted.length){
     // "No visits today" would be a lie when they simply didn't load
     if(loadFailed&&loadedForUid!==currentUser?.id){
-      c.innerHTML=`<div class="empty-state tap" onclick="lastLoadAt=0;refreshIfStale()"><div class="empty-icon">📴</div><p><strong>Your visits haven't loaded yet.</strong><br>There's no connection right now. They'll appear when it's back, or tap here to try again.</p></div>`;
+      c.innerHTML=`<div class="empty-state tap" onclick="lastLoadAt=0;refreshIfStale()"><div class="empty-icon">${ico('offline')}</div><p><strong>Your visits haven't loaded yet.</strong><br>There's no connection right now. They'll appear when it's back, or tap here to try again.</p></div>`;
       return;
     }
     // Brand-new account (no visits anywhere yet) gets a welcome instead
     c.innerHTML=visits.length===0
-      ? `<div class="empty-state tap" onclick="openAddPanel()" title="Add your first visit"><div class="empty-icon">👋</div><p><strong>Welcome to Roundly!</strong><br>Tap here or the <strong>+</strong> button to add your first patient visit — your route, mileage, and points build from there.</p></div>`
-      : `<div class="empty-state tap" onclick="openAddPanel()" title="Add a visit"><div class="empty-icon">🗓️</div><p>No visits for ${isToday?'today':'this day'}.<br>Tap <strong>+</strong> to add a patient.</p></div>`;
+      ? `<div class="empty-state tap" onclick="openAddPanel()" title="Add your first visit"><div class="empty-icon"><svg class="logo-mark" viewBox="21 20 1000 1000" aria-hidden="true"><use href="#logo-mark"/></svg></div><p><strong>Welcome to Roundly!</strong><br>Tap here or the <strong>+</strong> button to add your first patient visit — your route, mileage, and points build from there.</p></div>`
+      : `<div class="empty-state tap" onclick="openAddPanel()" title="Add a visit"><div class="empty-icon">${ico('cal')}</div><p>No visits for ${isToday?'today':'this day'}.<br>Tap <strong>+</strong> to add a patient.</p></div>`;
     return;
   }
   const {etas}=computeEtas(listSelectedDate);
@@ -5173,15 +5229,15 @@ function renderList(){
   if(isToday){
     const yd=toDateStr(new Date(Date.now()-86400000));
     const leftover=visits.filter(v=>v.date===yd&&isOpen(v));
-    if(leftover.length) html.push(`<div class="details-nudge" data-action="rollover" style="background:var(--blue-bg);color:var(--blue)">📆 ${leftover.length} unfinished visit${leftover.length>1?'s':''} from yesterday — tap to move to today</div>`);
+    if(leftover.length) html.push(`<div class="details-nudge" data-action="rollover" style="background:var(--blue-bg);color:var(--blue)">${leftover.length} unfinished visit${leftover.length>1?'s':''} from yesterday — tap to move to today</div>`);
   }
   // Open visits say "Add details" on their own row. Finished ones are folded
   // away, so any still missing details get a notice.
   const incomplete=closed.filter(v=>v.needsDetails);
-  if(incomplete.length) html.push(`<div class="details-nudge" data-action="edit" data-id="${incomplete[0].id}">⚠ ${incomplete.length} finished visit${incomplete.length>1?'s need':' needs'} details — tap to complete</div>`);
+  if(incomplete.length) html.push(`<div class="details-nudge" data-action="edit" data-id="${incomplete[0].id}">${incomplete.length} finished visit${incomplete.length>1?'s need':' needs'} details — tap to complete</div>`);
   // Miles-saved payoff: shows once a day has been optimized (straight-line est).
   const savedMi=estSavedMiles(listSelectedDate);
-  if(savedMi>=0.1) html.push(`<div class="miles-saved-banner">⚡ Optimized — saving ~${savedMi.toFixed(1)} mi vs. appointment order</div>`);
+  if(savedMi>=0.1) html.push(`<div class="miles-saved-banner">Optimized — saving ~${savedMi.toFixed(1)} mi vs. appointment order</div>`);
 
   const title=!isToday?`${todo.length||sorted.length} visit${(todo.length||sorted.length)>1?'s':''}`:todo.length?'Later today':next?'Last stop':'Today';
   html.push(`<div class="list-tools"><span class="list-title">${title}</span>
@@ -5221,7 +5277,7 @@ function renderStats(){
   // it survives renamed/removed/custom categories).
   const fc=document.getElementById('sum-forecast');
   if(fc){
-    if(done){ fc.textContent='🎉 Weekly goal reached!'; }
+    if(done){ fc.textContent='Weekly goal reached!'; }
     else{
       let minK=null,minV=Infinity,maxK=null,maxV=0;
       Object.keys(catPoints).forEach(k=>{ const val=catPoints[k]||0; if(val<=0) return;
@@ -5247,7 +5303,7 @@ function renderStats(){
     m3.classList.add('money');
   } else {
     m3l.textContent='To target';
-    m3.textContent=done?'🎉 Done!':trimPts(remain);
+    m3.textContent=done?'Done!':trimPts(remain);
     m3.classList.remove('money');
   }
 }
@@ -5287,7 +5343,7 @@ function renderPoints(){
         </div>`;
       } else {
         const e=it.data;
-        return `<div class="day-visit-row"><span class="dv-extra-icon">⭐</span><div class="dv-name">${escAttr(e.label)}</div><div class="dv-chips"><span class="dv-chip dv-pts">${e.pts}</span></div></div>`;
+        return `<div class="day-visit-row"><span class="dv-extra-icon">${ico('star')}</span><div class="dv-name">${escAttr(e.label)}</div><div class="dv-chips"><span class="dv-chip dv-pts">${e.pts}</span></div></div>`;
       }
     }).join('');
     return `<div class="day-card"><div class="day-card-header tap" onclick="selectDateAndGoToList('${ds}')" title="Open this day in Visits"><h3>${getDayLabel(ds)}</h3><span class="day-card-pills">${isPPV()?`<span class="day-pay-pill">${fmtMoney(dpay)}</span>`:''}<span class="day-pts-pill">${dp.toFixed(2)} pts</span></span></div><div>${rows}</div></div>`;
@@ -5299,19 +5355,19 @@ function renderPoints(){
       <div class="extra-pts-info"><div class="extra-pts-label">${escAttr(e.label)}</div><div class="extra-pts-date">${getDayLabel(e.date)}</div></div>
       <span class="extra-pts-val">${e.pts.toFixed(2)}</span>
       <button class="extra-pts-del" onclick="deleteExtraPoint(${e.id})">✕</button>
-    </div>`).join(''):'<div class="extra-pts-row"><span style="color:var(--text-muted);font-size:12px">No extra points logged this week. Tap ＋ Add above for meetings, education, etc.</span></div>';
+    </div>`).join(''):'<div class="extra-pts-row"><span style="color:var(--text-muted);font-size:var(--fs-small)">No extra points logged this week. Tap ＋ Add above for meetings, education, etc.</span></div>';
 
   document.getElementById('points-content').innerHTML=`
     <div class="week-target-card">
       <div class="wtc-title">Weekly productivity</div>
       <div class="wtc-nums"><span class="wtc-earned">${weekPts.toFixed(2)}</span><span class="wtc-sep">/</span><span class="wtc-target">${weeklyTarget}</span><span class="wtc-unit">pts</span></div>
       <div class="wtc-track"><div class="wtc-fill ${pct<50?'warn':''}" style="width:${pct.toFixed(1)}%"></div></div>
-      <div class="wtc-row"><span class="wtc-remain">${weekPts>=weeklyTarget?'🎉 Target reached! +'+(weekPts-weeklyTarget).toFixed(2)+' over':'⬜ '+remain.toFixed(2)+' pts to go'}</span><span class="wtc-pct">${pct.toFixed(0)}%</span></div>
+      <div class="wtc-row"><span class="wtc-remain">${weekPts>=weeklyTarget?'Target reached! +'+(weekPts-weeklyTarget).toFixed(2)+' over':remain.toFixed(2)+' pts to go'}</span><span class="wtc-pct">${pct.toFixed(0)}%</span></div>
       ${isPPV()?`<div class="wtc-earned-row"><span class="wtc-earned-lbl">Earned this week</span><span class="wtc-earned-amt">${fmtMoney(weekPay)}</span></div>`:''}
     </div>
     ${days.length?daysHtml:'<div class="day-card"><div class="day-card-header"><h3 style="color:var(--text-muted)">No visits this week</h3></div></div>'}
-    <div class="pts-ref-card"><div class="pts-ref-header">⭐ Other productivity points <button class="pts-add-extra" onclick="openExtraPanel()">＋ Add</button></div>${extraListHtml}</div>
-    <div class="pts-ref-card"><div class="pts-ref-header">📋 Your point values <button class="pts-ref-edit-btn" onclick="openSettings()">✏️ Edit</button></div>${refRows}</div>`;
+    <div class="pts-ref-card"><div class="pts-ref-header">Other productivity points <button class="pts-add-extra" onclick="openExtraPanel()">＋ Add</button></div>${extraListHtml}</div>
+    <div class="pts-ref-card"><div class="pts-ref-header">Your point values <button class="pts-ref-edit-btn" onclick="openSettings()">Edit</button></div>${refRows}</div>`;
 }
 
 // ─── RENDER SUMMARY ───────────────────────────────────────────────────────────
@@ -5333,17 +5389,17 @@ function renderSummary(){
     const dist=li?li.miles.toFixed(1):'-';
     return `<div class="summary-row tap" onclick="openEditPanel(${v.id})" title="Tap to edit">
       <span class="s-label"><span class="visit-cat-chip">${escAttr(CAT_LABELS[v.cat]||v.cat)}</span><span class="visit-type-chip">${escAttr(TYPE_LABELS[v.type]||v.type)}</span>${escAttr(v.name)}</span>
-      <span class="s-val" style="display:flex;gap:6px;align-items:center">${dist!=='-'?dist+' mi':'—'}${ppv?`<span style="background:var(--green-bg);color:var(--green);font-size:10px;font-weight:700;padding:2px 6px;border-radius:20px">${fmtMoney(getPay(v))}</span>`:''}<span style="background:var(--purple-bg);color:var(--purple);font-size:10px;font-weight:700;padding:2px 6px;border-radius:20px">⭐${getPoints(v)}</span></span>
+      <span class="s-val" style="display:flex;gap:6px;align-items:center">${dist!=='-'?dist+' mi':'—'}${ppv?`<span style="background:var(--green-bg);color:var(--green);font-size:var(--fs-tiny);font-weight:700;padding:2px 6px;border-radius:20px">${fmtMoney(getPay(v))}</span>`:''}<span style="background:var(--purple-bg);color:var(--purple);font-size:var(--fs-tiny);font-weight:700;padding:2px 6px;border-radius:20px">${getPoints(v)} pts</span></span>
     </div>`;
   }).join('');
   const tf=new Date(listSelectedDate+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
   document.getElementById('summary-content').innerHTML=`
-    <div class="summary-card"><h3>📅 ${tf}</h3>
+    <div class="summary-card"><h3>${tf}</h3>
       <div class="mileage-big">${mi.toFixed(1)} mi</div>
       <div class="mileage-sub">${milesAreRoad()?'Driving mileage (round trip, road distance)':'Estimated total mileage (round trip, straight-line)'}</div>
       ${mileageRate()?`<div class="summary-row"><span class="s-label">Mileage reimbursement (est.)</span><span class="s-val" style="color:var(--green)">${fmtMoney(mi*mileageRate())}</span></div>`:''}
-      <div class="summary-row"><span class="s-label">This day's points</span><span class="s-val" style="color:var(--purple)">⭐ ${todayPts.toFixed(2)}</span></div>
-      <div class="summary-row"><span class="s-label">Week points</span><span class="s-val" style="color:var(--purple)">⭐ ${weekPts.toFixed(2)} / ${weeklyTarget}</span></div>
+      <div class="summary-row"><span class="s-label">This day's points</span><span class="s-val" style="color:var(--purple)">${todayPts.toFixed(2)}</span></div>
+      <div class="summary-row"><span class="s-label">Week points</span><span class="s-val" style="color:var(--purple)">${weekPts.toFixed(2)} / ${weeklyTarget}</span></div>
       ${ppv?`<div class="summary-row"><span class="s-label">This day's pay</span><span class="s-val" style="color:var(--green)">${fmtMoney(dayPay)}</span></div>
       <div class="summary-row"><span class="s-label">Week pay</span><span class="s-val" style="color:var(--green)">${fmtMoney(weekPay)}</span></div>`:''}
       <div class="summary-row"><span class="s-label">Patients this day</span><span class="s-val">${sorted.length-skip}</span></div>
@@ -5352,11 +5408,11 @@ function renderSummary(){
       <div class="summary-row"><span class="s-label">Pending</span><span class="s-val" style="color:var(--amber)">${pend}</span></div>
       <div class="summary-row"><span class="s-label">Skipped</span><span class="s-val" style="color:var(--red)">${skip}</span></div>
     </div>
-    <div class="summary-card"><h3>🚗 Route &amp; Points</h3>${breakdown||'<div class="summary-row"><span class="s-label" style="color:var(--text-muted)">No visits yet</span></div>'}</div>
+    <div class="summary-card"><h3>Route &amp; Points</h3>${breakdown||'<div class="summary-row"><span class="s-label" style="color:var(--text-muted)">No visits yet</span></div>'}</div>
     <div class="summary-card">
-      <button class="export-btn" onclick="exportSummary()">📄 Export Day Summary</button>
-      <button class="export-btn" style="margin-top:8px" onclick="exportMileageLog()">🧾 Export Mileage Log (month)</button>
-      <button class="export-btn" style="margin-top:8px" onclick="openCopyDay()">📋 Copy Day to Another Date</button>
+      <button class="export-btn" onclick="exportSummary()">Export Day Summary</button>
+      <button class="export-btn" style="margin-top:8px" onclick="exportMileageLog()">Export Mileage Log (month)</button>
+      <button class="export-btn" style="margin-top:8px" onclick="openCopyDay()">Copy Day to Another Date</button>
     </div>`;
 }
 
@@ -5392,13 +5448,13 @@ function exportSummary(){
   // desktop Chrome/Edge where a download is the expected behavior.
   const share=nativePlugin('Share');
   if(share){
-    share.share({title:`Roundly — ${listSelectedDate}`, text:txt}).then(()=>showToast('📄 Shared!')).catch(()=>{});
+    share.share({title:`Roundly — ${listSelectedDate}`, text:txt}).then(()=>showToast('Shared!')).catch(()=>{});
     return;
   }
   const isMobile=/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
   if(isMobile && navigator.share){
     navigator.share({title:`Roundly — ${listSelectedDate}`, text:txt})
-      .then(()=>showToast('📄 Shared!'))
+      .then(()=>showToast('Shared!'))
       .catch(err=>{ if(err && err.name==='AbortError') return; downloadSummaryTxt(txt); });
     return;
   }
@@ -5445,10 +5501,10 @@ async function exportMileageLog(){
   csv+=`Total,,,${total.toFixed(1)},\r\n`;
   const rate=mileageRate();
   if(rate) csv+=`Reimbursement @ $${rate.toFixed(2)}/mi,,,${fmtMoney(total*rate).slice(1)},\r\n`;
-  if(await saveFile(`roundly_mileage_${y}-${String(m+1).padStart(2,'0')}.csv`,'text/csv',csv)) showToast(`🧾 Mileage log for ${monthName} exported`);
+  if(await saveFile(`roundly_mileage_${y}-${String(m+1).padStart(2,'0')}.csv`,'text/csv',csv)) showToast(`Mileage log for ${monthName} exported`);
 }
 async function downloadSummaryTxt(txt){
-  if(await saveFile(`roundly_${listSelectedDate}.txt`,'text/plain',txt)) showToast('📄 Exported!');
+  if(await saveFile(`roundly_${listSelectedDate}.txt`,'text/plain',txt)) showToast('Exported!');
 }
 
 // ─── PANELS ───────────────────────────────────────────────────────────────────
@@ -5458,7 +5514,7 @@ function openAddPanel(){
   document.getElementById('panel-title-text').textContent='Add Patient Visit';
   document.getElementById('f-submit-btn').textContent='+ Add to Route';
   const qt=document.getElementById('quick-toggle-btn');
-  qt.style.display=''; qt.textContent='⚡ Quick';
+  qt.style.display=''; qt.textContent='Quick';
   document.getElementById('f-delete-btn').style.display='none';
   document.getElementById('f-date').value=listSelectedDate;
   document.getElementById('f-time').value='09:00';
@@ -5480,9 +5536,9 @@ function openQuickAddPanel(){
 function applyQuickMode(on){
   const panel=document.getElementById('add-panel');
   panel.classList.toggle('quick',on);
-  document.getElementById('f-submit-btn').textContent = on ? '⚡ Quick add' : '+ Add to Route';
+  document.getElementById('f-submit-btn').textContent = on ? 'Quick add' : '+ Add to Route';
   const qt=document.getElementById('quick-toggle-btn');
-  if(qt) qt.textContent = on ? '📋 Full form' : '⚡ Quick';
+  if(qt) qt.textContent = on ? 'Full form' : 'Quick';
   if(on){
     // Default the (hidden) type/category to neutral, low-value choices so a
     // provisional quick-add doesn't overstate points before it's completed.
@@ -5497,6 +5553,7 @@ function applyQuickMode(on){
   }
 }
 function closeAllPanels(){
+  document.activeElement?.blur?.(); // or the keyboard stays up and pushes the header under the clock
   ['add-panel','settings-panel','extra-panel'].forEach(id=>document.getElementById(id).classList.remove('open'));
   document.getElementById('overlay').classList.remove('open');
   document.getElementById('addr-dropdown').classList.remove('open');
@@ -5508,7 +5565,7 @@ async function copyAppLink(){
   const url='https://roundly-app.netlify.app';
   try{
     await navigator.clipboard.writeText(url);
-    showToast('🔗 Link copied — paste it into a text or email');
+    showToast('Link copied — paste it into a text or email');
   }catch(e){
     showToast('Copy not available — long-press the link to select it');
   }

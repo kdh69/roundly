@@ -4,8 +4,8 @@
   "description": "Daily route planning, mileage tracking, and productivity points for home health clinicians — nurses, PTs, OTs, and SLPs",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#E8632C",
-  "theme_color": "#E8632C",
+  "background_color": "#2452E2",
+  "theme_color": "#2452E2",
   "orientation": "portrait-primary",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

@@ -550,7 +550,7 @@ body.on-map .app-header .summary-card{display:none}
 .map-fit-btn:active{transform:scale(0.93)}
 
 /* ===== LABS VIEW =====
-   Atrium lab drop-off sites: map on top (pins numbered by distance), ranked
+   The account's own lab drop-off sites: map on top (pins numbered by distance), ranked
    list below. Purple pins so they never read as visit-status pins. */
 .labs-bar{display:flex;align-items:center;gap:8px;padding:8px 12px 6px;flex-shrink:0}
 .labs-title{flex:1;min-width:0;font-size:var(--fs-body);font-weight:800;color:var(--text)}
@@ -575,6 +575,12 @@ body.on-map .app-header .summary-card{display:none}
 .lab-chip.closed{background:var(--red-bg);color:var(--red)}
 .lab-go{padding:9px 12px;border-radius:var(--radius-sm);border:none;background:var(--accent-grad);color:white;font-size:var(--fs-small);font-weight:800;cursor:pointer;flex-shrink:0}
 .lab-go:active{transform:scale(0.95)}
+.labs-empty{text-align:center;color:var(--text-muted);font-size:var(--fs-body);line-height:1.5;padding:22px 20px 8px}
+.labs-empty b{display:block;color:var(--text);font-size:var(--fs-large)}
+.labs-add{display:block;width:calc(100% - 24px);margin:6px 12px 8px;min-height:48px;border:none;border-radius:var(--radius-md);background:var(--white);color:var(--accent-text);font-size:var(--fs-large);font-weight:800;cursor:pointer;box-shadow:var(--shadow-sm)}
+input.form-input[type=time],input.form-input[type=date]{min-height:46px} /* iPhones squash these when empty */
+.lab-edit{width:36px;height:40px;border:none;background:none;color:var(--text-muted);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.lab-remove{width:100%;min-height:44px;border:none;background:none;color:var(--red);font-size:var(--fs-body);font-weight:700;cursor:pointer}
 .labs-foot{font-size:var(--fs-small);color:var(--text-muted);text-align:center;padding:6px 16px 16px;line-height:1.5}
 .labs-foot a{color:var(--accent-text);font-weight:700;text-decoration:none}
 .marker-pin.lab-pin{background:#6C3483;border-radius:8px}
@@ -950,7 +956,7 @@ body.on-map .app-header .summary-card{display:none}
     <div class="map-card" id="map-card"></div>
   </div>
 
-  <!-- VIEW: LABS (Atrium lab drop-off sites) -->
+  <!-- VIEW: LABS (each account's own drop-off sites) -->
   <div id="view-labs">
     <div class="labs-bar">
       <div class="labs-title">Lab drop-off<small id="labs-origin-lbl">Finding your location…</small></div>
@@ -962,7 +968,8 @@ body.on-map .app-header .summary-card{display:none}
     </div>
     <div class="scroll-area">
       <div class="labs-list" id="labs-list"></div>
-      <div class="labs-foot">Atrium Health Patient Service Centers · ~ straight-line miles<br>Info <a href="tel:7045127700">704-512-7700</a> · Fax 704-468-0039</div>
+      <button class="labs-add" onclick="openLabPanel()">+ Add a lab</button>
+      <div class="labs-foot" id="labs-foot"></div>
     </div>
   </div>
 
@@ -1085,6 +1092,39 @@ body.on-map .app-header .summary-card{display:none}
 </div>
 
 <!-- ADD EXTRA POINTS PANEL -->
+<div class="slide-panel" id="lab-panel">
+  <div class="panel-handle"></div>
+  <div class="panel-title"><span id="lab-panel-title">Add a lab</span> <button class="panel-close" onclick="closeAllPanels()" aria-label="Close">✕</button></div>
+  <div class="form-body">
+    <div>
+      <div class="field-label">Name</div>
+      <input class="form-input" id="lab-name" type="text" maxlength="80" placeholder="e.g. Quest on Main St" autocomplete="off">
+    </div>
+    <div>
+      <div class="field-label">Address</div>
+      <div class="addr-wrap">
+        <input class="form-input" id="lab-addr" type="text" maxlength="200" placeholder="Start typing address…" autocomplete="off">
+        <div class="addr-dropdown" id="lab-dropdown"></div>
+      </div>
+    </div>
+    <div>
+      <div class="field-label">Hours</div>
+      <select class="form-input" id="lab-days"><option value="wk">Monday to Friday</option><option value="sat">Monday to Saturday</option><option value="all">Every day</option></select>
+    </div>
+    <div class="form-row">
+      <div><div class="field-label">Opens</div><input class="form-input" id="lab-open" type="time"></div>
+      <div><div class="field-label">Closes</div><input class="form-input" id="lab-close" type="time"></div>
+    </div>
+    <p id="lab-hours-now" style="font-size:var(--fs-small);color:var(--text-muted);line-height:1.5"></p>
+    <div>
+      <div class="field-label">Note</div>
+      <input class="form-input" id="lab-note" type="text" maxlength="120" placeholder="e.g. Use the side entrance" autocomplete="off">
+    </div>
+    <button class="btn-add-submit" id="lab-save" onclick="saveLab()">Add lab</button>
+    <button class="lab-remove" id="lab-remove" onclick="removeLab()">Remove this lab</button>
+  </div>
+</div>
+
 <div class="slide-panel" id="extra-panel">
   <div class="panel-handle"></div>
   <div class="panel-title">Add Productivity Points <button class="panel-close" onclick="closeAllPanels()" aria-label="Close">✕</button></div>
@@ -1118,7 +1158,7 @@ body.on-map .app-header .summary-card{display:none}
     <div class="home-bar">
       <label>Base:</label>
       <div class="addr-wrap" style="flex:1">
-        <input type="text" id="home-addr" class="form-input" style="padding:7px 10px" placeholder="Your starting address…" value="Charlotte, NC" autocomplete="off">
+        <input type="text" id="home-addr" class="form-input" style="padding:7px 10px" placeholder="Your starting address…" autocomplete="off">
         <div class="addr-dropdown" id="home-dropdown"></div>
       </div>
       <button class="btn-set" onclick="setHomeBase()">Set</button>
@@ -1287,7 +1327,7 @@ function errPrivateWords(){
   const out=new Set();
   const add=s=>(String(s||'').toLowerCase().match(/[\p{L}\p{N}_]+/gu)||[]).forEach(w=>out.add(w));
   try{ [...visits,...savedPatients,...providers].forEach(p=>{ add(p.name); add(p.addr); }); }catch(e){}
-  try{ if(currentUser){ add(currentUser.name); add(currentUser.email); } add(homeCoords.label); }catch(e){}
+  try{ if(currentUser){ add(currentUser.name); add(currentUser.email); } if(homeCoords) add(homeCoords.label); }catch(e){}
   return out;
 }
 function scrubErrText(text){
@@ -1463,7 +1503,7 @@ let sortMode='time', currentView='list', viewingWeekOffset=0;
 let visitNumDir='asc';
 let listSelectedDate = todayStrInit();
 let calMode='month', calRefDate=new Date(), selectedCalDate=todayStrInit();
-let homeCoords={lat:35.2271,lng:-80.8431,label:'Charlotte, NC'};
+let homeCoords=null; // {lat,lng,label}, or null until this person sets a home base
 let leafletMap=null, tileLayer=null;
 let currentLayer=loadLocalPref('roundlyMapLayer','satellite');
 let markersGroup=null, routeLine=null, labelLayer=null;
@@ -1741,6 +1781,10 @@ async function onSignedIn(user){
     provider: user.app_metadata?.provider==='apple' ? 'Apple' : 'Google'
   };
   showAppLoading();
+  // The iPhone app can go from one person to the next without a reload: start
+  // from nothing, so no one ever sees or saves the last person's details.
+  visits=[]; extraPoints=[]; savedPatients=[]; providers=[]; loadedForUid=null;
+  labsOrigin=null; usingCopy=false; settingsLoaded=false; applySettingsRow({});
 
   loadOutbox(); // writes queued on a previous (offline) session, per user
   // In the iPhone app the day saved on the phone shows at once and the live
@@ -1850,6 +1894,7 @@ function handleListClick(e){
   if(action==='rollover'){ rolloverYesterday(); return; }
   if(action==='optimize'){ optimizeRoute(); return; }
   if(action==='drive'){ enterDriveMode(); return; }
+  if(action==='home'){ openSettings(); return; }
   if(action==='sort'){ openSortMenu(); return; }
   if(action==='step'){ stepMapStop(Number(btn.getAttribute('data-dir'))); return; }
   if(action==='fold'){ foldToggled=foldToggled===listSelectedDate?null:listSelectedDate; renderList(); return; }
@@ -2050,7 +2095,7 @@ function saveOfflineCopy(){
   const since=toDateStr(from);
   const data=JSON.stringify({v:1,uid:currentUser.id,at:Date.now(),
     visits:visits.filter(v=>v.date>=since), extraPoints:extraPoints.filter(e=>e.date>=since),
-    settings:settingsLoaded?settingsRow():null});
+    settings:settingsLoaded?{...settingsRow(),labs:labBook}:null});
   files.writeFile({...COPY_AT,data,encoding:'utf8'}).catch(()=>{});
 }
 async function readOfflineCopy(uid){
@@ -2066,7 +2111,7 @@ async function readOfflineCopy(uid){
 function applyOfflineCopy(c){
   visits=c.visits; extraPoints=c.extraPoints;
   applySettingsRow(c.settings);
-  document.getElementById('home-addr').value=homeCoords.label;
+  document.getElementById('home-addr').value=homeCoords?homeCoords.label:'';
   loadedForUid=currentUser.id; // a failed load keeps it on screen
   usingCopy=true;
   applyOutboxToVisits();
@@ -2091,8 +2136,7 @@ async function refreshIfStale(){
   // Don't yank state out from under an open editor/sheet — the next return
   // to the app catches it instead.
   if(document.getElementById('pd-backdrop')) return;
-  const panel=document.getElementById('add-panel');
-  if(panel&&panel.classList.contains('open')) return;
+  if(['add-panel','lab-panel'].some(id=>document.getElementById(id)?.classList.contains('open'))) return;
   lastLoadAt=Date.now(); // before the await so parallel triggers don't stack
   await loadAllDataFromSupabase();
   // Keep the header's "today" honest if the app slept past midnight.
@@ -2146,12 +2190,13 @@ function applySettingsRow(s){
   // Null-guard: a row with missing coords must not poison haversine /
   // routeKeyFor (which would take the whole Visits tab down with it).
   homeCoords = (s.home_lat!=null && s.home_lng!=null)
-    ? {lat:s.home_lat, lng:s.home_lng, label:s.home_label||''}
-    : {lat:35.2271, lng:-80.8431, label:s.home_label||'Charlotte, NC'};
+    ? {lat:s.home_lat, lng:s.home_lng, label:s.home_label||''} : null;
+  labsLoaded = !!s.labs;
+  labBook = cleanLabs(s.labs);
   themeMode = s.theme_mode||'auto';
   accentId = s.accent_id||'coral';
 }
-function settingsPrint(){ return JSON.stringify(settingsRow()); }
+function settingsPrint(){ return JSON.stringify([settingsRow(),labBook]); }
 
 function retryLoadSoon(){
   loadRetry=setTimeout(async ()=>{
@@ -2229,7 +2274,7 @@ async function loadAllDataFromSupabase(){
 
   if(settingsRes.data){
     const unsent=outbox.find(o=>o.kind==='settings-upsert'&&o.row);
-    applySettingsRow(unsent?unsent.row:settingsRes.data);
+    applySettingsRow({...settingsRes.data,...(unsent?unsent.row:{})}); // labs are never in the queued row
     settingsLoaded = true;
   } else if(settingsRes.error){
     // Settings QUERY failed (expired token, flaky network). The in-memory
@@ -2243,12 +2288,12 @@ async function loadAllDataFromSupabase(){
     // First-ever login — create their settings row with defaults
     const {error:insErr} = await sb.from('user_settings').insert({
       user_id:uid, cat_points:DEFAULT_POINTS, weekly_target:DEFAULT_WEEKLY_TARGET,
-      home_label:homeCoords.label, home_lat:homeCoords.lat, home_lng:homeCoords.lng,
+      home_label:null, home_lat:null, home_lng:null,
       theme_mode:'auto', accent_id:'coral'
     });
-    settingsLoaded = !insErr;
+    settingsLoaded = !insErr; labsLoaded = !insErr;
   }
-  document.getElementById('home-addr').value=homeCoords.label;
+  document.getElementById('home-addr').value=homeCoords?homeCoords.label:'';
   // Last, so it isn't overwritten by the patients/settings warnings above.
   if((visitsRes.error||extraRes.error)&&!failedBefore) showToast(keepOld
     ? 'Couldn\'t refresh — showing your last loaded visits'
@@ -2280,9 +2325,9 @@ function settingsRow(){
     weekly_target: weeklyTarget,
     pay_mode: payMode,
     cat_pay: catPay,
-    home_label: homeCoords.label,
-    home_lat: homeCoords.lat,
-    home_lng: homeCoords.lng,
+    home_label: homeCoords?homeCoords.label:null,
+    home_lat: homeCoords?homeCoords.lat:null,
+    home_lng: homeCoords?homeCoords.lng:null,
     theme_mode: themeMode,
     accent_id: accentId
   };
@@ -2537,14 +2582,14 @@ function forgotPin(){
 async function downloadBackup(){
   if(usingCopy||loadFailed){ showToast('Not everything is loaded yet — back up when you have signal'); return; }
   const backup={
-    _roundlyBackupVersion:4,
+    _roundlyBackupVersion:5,
     exportedAt:new Date().toISOString(),
     account:currentUser?.email||null,
     visits,extraPoints,savedPatients,providers,
     homeCoords,catPoints,weeklyTarget,themeMode,accentId,payMode,catPay,
     // Without these, restored visits in a custom category have no label and
     // score 0 points in a fresh account.
-    customCats,customTypes
+    customCats,customTypes,labs:labBook
   };
   if(await saveFile(`roundly_backup_${todayStr()}.json`,'application/json',JSON.stringify(backup,null,2))) showToast('Backup saved');
 }
@@ -2663,6 +2708,9 @@ async function restoreBackup(evt){
         const ok=await saveUserSettings();
         if(!ok && !failures.includes('settings')) failures.push('settings');
       }
+      const incoming=cleanLabs(data.labs), have=new Set(labBook.sites.map(l=>l.n+'|'+l.addr));
+      const fresh=incoming.sites.filter(l=>!have.has(l.n+'|'+l.addr));
+      if(fresh.length&&!await saveLabs({...incoming,...labBook,sites:labBook.sites.concat(fresh)})) failures.push('labs');
       await loadAllDataFromSupabase();
       closeAllPanels();renderAll();
       if(failures.length) showToast(`Restore incomplete — ${failures.join(', ')} didn't save. Check your connection and try again.`);
@@ -2959,6 +3007,7 @@ function updatePtsPreview(){
 
 // ─── HAVERSINE ────────────────────────────────────────────────────────────────
 function haversine(c1,c2){
+  if(!c1||!c2) return 0; // no home base yet: that part of the drive isn't counted
   const R=3958.8,toR=Math.PI/180;
   const dLat=(c2.lat-c1.lat)*toR,dLng=(c2.lng-c1.lng)*toR;
   const a=Math.sin(dLat/2)**2+Math.cos(c1.lat*toR)*Math.cos(c2.lat*toR)*Math.sin(dLng/2)**2;
@@ -2978,7 +3027,8 @@ function routeKeyFor(coordList){
 function currentRouteCoords(){
   const stops=drivingVisits(listSelectedDate).filter(v=>v.coords);
   if(!stops.length) return null;
-  return [homeCoords,...stops.map(v=>v.coords),homeCoords];
+  const at=stops.map(v=>v.coords);
+  return homeCoords?[homeCoords,...at,homeCoords]:at;
 }
 async function osrmRoute(coordList){
   if(!coordList||coordList.length<2) return null;
@@ -3008,6 +3058,9 @@ async function osrmRoute(coordList){
   }catch(e){ return null; }
   finally{ clearTimeout(tid); }
 }
+// Which leg of the road route ends at the day's n-th pinned stop. With no home
+// base the route starts at the first stop, so that one has no leg.
+function legIndex(n){ return homeCoords?n:n-1; }
 // Road data for the selected day, or null if not (yet) fetched / stale.
 function roadData(){
   const list=currentRouteCoords();
@@ -3056,8 +3109,10 @@ function computeEtas(dateStr){
   const legSecOf=(v)=>{
     const ri=pinned.findIndex(x=>x.id===v.id);
     if(ri<0) return ETA_UNPINNED_SECS;
-    if(rd&&rd.legSecs&&rd.legSecs[ri]!=null) return rd.legSecs[ri];
     const from=ri===0?homeCoords:pinned[ri-1].coords;
+    if(!from) return ETA_UNPINNED_SECS;
+    const leg=legIndex(ri);
+    if(rd&&rd.legSecs&&rd.legSecs[leg]!=null) return rd.legSecs[leg];
     return haversine(from,v.coords)/ETA_AVG_MPH*3600*ETA_ROAD_FACTOR;
   };
   // The remaining day starts NOW (today) or at the first appointment time.
@@ -3096,10 +3151,10 @@ function fmtClock(ms){
 function legInfoFor(v){
   const route=drivingVisits(v.date).filter(x=>x.coords);
   const ri=route.findIndex(x=>x.id===v.id); // skipped/unpinned visits → no leg
-  if(ri<0) return null;
-  const rd=(v.date===listSelectedDate)?roadData():null;
-  const miles=(rd&&rd.legMiles[ri]!=null)
-    ? rd.legMiles[ri]
+  if(ri<0||(ri===0&&!homeCoords)) return null;
+  const rd=(v.date===listSelectedDate)?roadData():null, leg=legIndex(ri);
+  const miles=(rd&&rd.legMiles[leg]!=null)
+    ? rd.legMiles[leg]
     : haversine(ri===0?homeCoords:route[ri-1].coords, v.coords);
   return {miles, fromBase:ri===0};
 }
@@ -3319,13 +3374,15 @@ function setupNameAutocomplete(){
 function setupAddrAutocomplete(){
   setupOneAddrField('f-addr','addr-dropdown',false);
   setupOneAddrField('home-addr','home-dropdown',true);
+  setupOneAddrField('lab-addr','lab-dropdown',true); // like home: never suggests patients' addresses
 }
 function setupOneAddrField(inputId,dropdownId,isHome){
   const inp=document.getElementById(inputId);
   const dd=document.getElementById(dropdownId);
   let timer=null;
   inp.addEventListener('input',()=>{
-    if(!isHome){
+    if(inputId==='lab-addr') window._pendingLabCoords=null;
+    else if(!isHome){
       document.getElementById('geo-confirm-box').classList.remove('show');
       document.getElementById('geo-warn-box').classList.remove('show');
       window._pendingCoords=null;
@@ -3410,9 +3467,8 @@ async function fetchSuggestions(q,dd,inputId,isHome){
 async function photonSearch(q){
   // Bias results toward the home base location for more relevant matches,
   // without hard-restricting to that area (lat/lon act as a soft preference).
-  const lat = homeCoords?.lat ?? 35.2271;
-  const lon = homeCoords?.lng ?? -80.8431;
-  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=7&lat=${lat}&lon=${lon}`;
+  const near = homeCoords ? `&lat=${homeCoords.lat}&lon=${homeCoords.lng}` : '';
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=7${near}`;
   // Same query again (re-typing, or re-geocoding on Save) → reuse the answer
   // instead of spending another request against Photon's rate limit.
   // Memory only, cleared on reload; never persisted.
@@ -3712,7 +3768,8 @@ function selectAddr(res,inputId,dd,isHome){
   const lat=parseFloat(res.lat), lng=parseFloat(res.lon);
   document.getElementById(inputId).value=display;
   dd.classList.remove('open');
-  if(isHome){
+  if(inputId==='lab-addr') window._pendingLabCoords={lat,lng};
+  else if(isHome){
     window._pendingHomeCoords={lat,lng};
     document.getElementById('home-confirmed-text').textContent=`Pinned: ${display}`;
     document.getElementById('home-confirmed').classList.add('show');
@@ -4527,10 +4584,12 @@ function shiftListDate(dir){
 }
 function goToToday(){listSelectedDate=todayStr();mapNeedsFit=true;updateDateStripLabel();renderAll();}
 // ─── WEATHER (Open-Meteo — free, keyless) ─────────────────────────────────────
-const wxCache={}; // dateStr → Promise<{hi,precip,code}|null> (session cache)
+const wxCache={}; // date@home → Promise<{hi,precip,code}|null> (session cache)
 function fetchWeather(dateStr){
-  if(!wxCache[dateStr]){
-    wxCache[dateStr]=(async()=>{
+  if(!homeCoords) return Promise.resolve(null); // never sends a patient's location instead
+  const key=dateStr+'@'+homeCoords.lat+','+homeCoords.lng;
+  if(!wxCache[key]){
+    wxCache[key]=(async()=>{
       try{
         const u=`https://api.open-meteo.com/v1/forecast?latitude=${homeCoords.lat}&longitude=${homeCoords.lng}&daily=temperature_2m_max,precipitation_probability_max,weather_code&temperature_unit=fahrenheit&timezone=auto&start_date=${dateStr}&end_date=${dateStr}`;
         const r=await fetch(u); if(!r.ok) return null;
@@ -4542,7 +4601,7 @@ function fetchWeather(dateStr){
       }catch(e){ return null; }
     })();
   }
-  return wxCache[dateStr];
+  return wxCache[key];
 }
 // Forecast in a few words: "72°", "Storms 80°", "64°, 80% rain". Ordinary skies
 // need no word; the percent shows only when there's a real chance of it.
@@ -4561,7 +4620,7 @@ function renderDaySub(){
   const parts=[];
   if(!day.length) parts.push('No visits');
   else if(!left) parts.push('All done');
-  else if(listSelectedDate===todayStr()) parts.push(`${left} to go`,`home ~${fmtClock(finish)}`);
+  else if(listSelectedDate===todayStr()) parts.push(`${left} to go`,`${homeCoords?'home':'done'} ~${fmtClock(finish)}`);
   else parts.push(`${day.length} visit${day.length>1?'s':''}`);
   if(dayWx){
     parts.push(wxText(dayWx,parts.length<2)); // the chance of rain only where it fits
@@ -4734,8 +4793,10 @@ async function optimizeRoute(){
 function openFullRoute(){
   const sorted=drivingVisits(listSelectedDate).filter(v=>v.coords);
   if(!sorted.length){showToast('No visits to map');return;}
-  const wps=sorted.map(v=>encodeURIComponent(v.addr)).join('|');
-  window.open(`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(homeCoords.label)}&destination=${encodeURIComponent(homeCoords.label)}&waypoints=${wps}&travelmode=driving`,'_blank');
+  const at=sorted.map(v=>encodeURIComponent(v.addr));
+  // With no home base the route starts wherever she is and ends at the last stop
+  const to=homeCoords?encodeURIComponent(homeCoords.label):at.pop();
+  window.open(`https://www.google.com/maps/dir/?api=1${homeCoords?'&origin='+to:''}&destination=${to}${at.length?'&waypoints='+at.join('|'):''}&travelmode=driving`,'_blank');
 }
 
 // ─── VIEWS ────────────────────────────────────────────────────────────────────
@@ -4853,12 +4914,13 @@ function selectDateAndGoToList(ds){
 }
 
 // ─── MAP ──────────────────────────────────────────────────────────────────────
+function startView(zoom){ return homeCoords?[[homeCoords.lat,homeCoords.lng],zoom]:[[39.5,-98.35],4]; } // or the whole country
 function initOrRefreshMap(){
   if(!leafletMap){
     leafletMap=L.map('leaflet-map',{zoomControl:false});
     L.control.zoom({position:'bottomleft'}).addTo(leafletMap);
     setLayer(currentLayer); // restores the layer remembered on this device
-    leafletMap.setView([homeCoords.lat,homeCoords.lng],11);
+    leafletMap.setView(...startView(11));
   } else {leafletMap.invalidateSize();}
   updateMapMarkers();
   startMapWatch();
@@ -4893,8 +4955,8 @@ function updateMapMarkers(){
   // Markers + route follow the day's DRIVING order, not the list's display sort
   const sorted=routeVisits(listSelectedDate);
   const group=L.featureGroup();
-  const routeCoords=[[homeCoords.lat,homeCoords.lng]];
-  L.marker([homeCoords.lat,homeCoords.lng],{icon:makeHomePin()})
+  const routeCoords=homeCoords?[[homeCoords.lat,homeCoords.lng]]:[];
+  if(homeCoords) L.marker([homeCoords.lat,homeCoords.lng],{icon:makeHomePin()})
     .bindPopup(`<div class="lf-popup"><h4>Home Base</h4><p>${escAttr(homeCoords.label)}</p></div>`)
     .addTo(group);
   sorted.forEach(v=>{
@@ -4906,7 +4968,7 @@ function updateMapMarkers(){
       .addTo(group);
     if(!isSkipped) routeCoords.push([v.coords.lat,v.coords.lng]); // skipped: pin stays, route line doesn't detour
   });
-  if(routeCoords.length>1)routeCoords.push([homeCoords.lat,homeCoords.lng]);
+  if(homeCoords&&routeCoords.length>1)routeCoords.push([homeCoords.lat,homeCoords.lng]);
   // Solid road-following line when OSRM data is available; dashed straight
   // lines between pins as the offline fallback.
   const rd=roadData();
@@ -5061,32 +5123,32 @@ function openMapMenu(){
   ]);
 }
 
-// ─── LABS: Atrium lab drop-off sites ─────────────────────────────────────────
-// Public business addresses from Atrium Health's printed Patient Service Center
-// sheet, pre-geocoded so pins show instantly and offline. Distances are
+// ─── LABS: where she drops off specimens ─────────────────────────────────────
+// Business addresses, saved with their map position. Distances are
 // straight-line (haversine, always labeled "~"): no routing service is called,
 // and the device location stays on the phone (in memory only, never stored).
-const LAB_WK=[1,2,3,4,5];
 // h = open rules: d = weekdays (0=Sun), o/c = open/close in minutes after
-// midnight, l = closed for lunch 1–2 PM.
-const LAB_SITES=[
-  {n:'Morehead Medical Plaza',addr:'1025 Morehead Medical Dr, Suite 210, Charlotte, NC 28232',lat:35.2058,lng:-80.8387,hrs:'Mon–Fri 8–5 · closed 1–2',h:[{d:LAB_WK,o:480,c:1020,l:1}]},
-  {n:'Kenilworth',addr:'1237 Harding Pl, 2nd Floor, Charlotte, NC 28204',lat:35.2098,lng:-80.8387,hrs:'Open 7 days 8–5',h:[{d:[0,1,2,3,4,5,6],o:480,c:1020}]},
-  {n:'SouthPark',addr:'4525 Cameron Valley Pkwy, 3rd Floor, Charlotte, NC 28211',lat:35.1472,lng:-80.8246,hrs:'Mon–Fri 8–5',h:[{d:LAB_WK,o:480,c:1020}]},
-  {n:'University',note:'Inside 4000 Building, University Medical Park',addr:'101 E W.T. Harris Blvd, Suite 4102, Charlotte, NC 28262',lat:35.3052,lng:-80.7480,hrs:'Mon–Fri 8–5',h:[{d:LAB_WK,o:480,c:1020}]},
-  {n:'Mountain Island',addr:'9908 Couloak Dr, Suite 101, Charlotte, NC 28216',lat:35.3205,lng:-80.9458,hrs:'Mon–Fri 8–5 · closed 1–2',h:[{d:LAB_WK,o:480,c:1020,l:1}]},
-  {n:'Prosperity Crossing',addr:'5727 Prosperity Crossing Dr, Suite 1200, Charlotte, NC 28269',lat:35.3672,lng:-80.7886,hrs:'Mon–Fri 8–5 · closed 1–2',h:[{d:LAB_WK,o:480,c:1020,l:1}]},
-  {n:'Pineville',note:'Inside Pineville Medical Plaza',addr:'10650 Park Rd, Suite 240, Pineville, NC 28210',lat:35.0905,lng:-80.8707,hrs:'Mon–Fri 8–5',h:[{d:LAB_WK,o:480,c:1020}]},
-  {n:'Union West',addr:'1100 Healing Way, Suite 14, Matthews, NC 28104',lat:35.0948,lng:-80.6765,hrs:'Mon–Fri 8–5 · closed 1–2',h:[{d:LAB_WK,o:480,c:1020,l:1}]},
-  {n:'Huntersville',addr:'16455 Statesville Rd, 1st Floor, Huntersville, NC 28078',lat:35.4388,lng:-80.8661,hrs:'Mon–Fri 8–5 · closed 1–2',h:[{d:LAB_WK,o:480,c:1020,l:1}]},
-  {n:'Steele Creek',addr:'13640 Steelecroft Pkwy, Suite 130, Charlotte, NC 28278',lat:35.0996,lng:-80.9923,hrs:'Mon–Fri 8–5 · closed 1–2',h:[{d:LAB_WK,o:480,c:1020,l:1}]},
-  {n:"Doby's Bridge",addr:'1935 Holbrook Rd, Fort Mill, SC 29715',lat:34.9828,lng:-80.9192,hrs:'Mon–Fri 8–5 · closed 1–2',h:[{d:LAB_WK,o:480,c:1020,l:1}]},
-  {n:'Union',note:'Inside Union Outpatient Pavilion',addr:'600 Hospital Dr, 1st Floor, Monroe, NC 28112',lat:34.9751,lng:-80.5225,hrs:'Mon–Fri 8–5',h:[{d:LAB_WK,o:480,c:1020}]},
-  {n:'Gateway',addr:'1085 NorthEast Gateway Ct NE, Suite 140, Concord, NC 28025',lat:35.4540,lng:-80.5905,hrs:'Mon–Fri 7–5 · Sat–Sun 8–5 (closed 1–2)',h:[{d:LAB_WK,o:420,c:1020},{d:[0,6],o:480,c:1020,l:1}]},
-  {n:'Medical Arts',addr:'200 Medical Park Dr NE, 1st Floor, Concord, NC 28025',lat:35.4372,lng:-80.6029,hrs:'Mon–Fri 7–5',h:[{d:LAB_WK,o:420,c:1020}]},
-  {n:'Rea Village',addr:'11530 Providence Rd, Suite 1100, Charlotte, NC 28277',lat:35.0525,lng:-80.7697,hrs:'Mon–Fri 8–5 · closed 1–2',h:[{d:LAB_WK,o:480,c:1020,l:1}]},
-  {n:'Link Landing',addr:'409 Olin Way, Suite 2100, Denver, NC 28037',lat:35.4475,lng:-80.9991,hrs:'Tue & Thu only 8–5 · closed 1–2',h:[{d:[2,4],o:480,c:1020,l:1}]},
-];
+// midnight, l = closed for lunch 1–2 PM. No rules = hours not known.
+// Each account has its own list (user_settings.labs); a new one starts empty.
+let labBook={sites:[]};  // {sites:[{n,addr,lat,lng,hrs,note,h}], info, phone, fax}
+let labsLoaded=false;    // so "no labs yet" is never said before they were read
+function cleanLabs(b){
+  const o=b&&typeof b==='object'?b:{}, s=x=>typeof x==='string'?x:'';
+  const out={sites:(Array.isArray(o.sites)?o.sites:[]).filter(l=>l&&l.n&&Number.isFinite(l.lat)&&Number.isFinite(l.lng)).map(l=>({
+    n:s(l.n),addr:s(l.addr),lat:l.lat,lng:l.lng,hrs:s(l.hrs),...(l.note?{note:s(l.note)}:{}),
+    h:(Array.isArray(l.h)?l.h:[]).filter(r=>r&&Array.isArray(r.d)&&Number.isFinite(r.o)&&Number.isFinite(r.c))}))};
+  for(const k of ['info','phone','fax']) if(o[k]) out[k]=s(o[k]);
+  return out;
+}
+// Labs are saved on their own, never with the other settings, so an older app or
+// a queued settings change can't touch them. Returns false if nothing was saved.
+async function saveLabs(next){
+  if(!currentUser||!settingsLoaded||!labsLoaded||usingCopy){ showToast('Your labs haven’t loaded yet. Try again when you have signal'); return false; }
+  const {data,error}=await sb.from('user_settings').update({labs:next}).eq('user_id',currentUser.id).select('user_id');
+  if(error||!data||!data.length){ showToast('Couldn’t save. Check your connection and try again'); return false; }
+  labBook=cleanLabs(next); labsNeedsFit=true; saveOfflineCopy(); renderLabs();
+  return true;
+}
 let labsMap=null, labsTile=null, labsLabel=null, labsGroup=null;
 let labsOrigin=null;      // {lat,lng,src:'gps'|'home'} — memory only
 let labsLocating=false, labsNeedsFit=true, labsMarkers={};
@@ -5097,6 +5159,7 @@ function labClock(min){
 }
 // Open / lunch / closing-soon / closed right now, with the next change.
 function labStatus(lab,now){
+  if(!lab.h.length) return {cls:'unknown',open:false,t:'Hours not added'};
   now=now||new Date();
   const d=now.getDay(), m=now.getHours()*60+now.getMinutes();
   const r=lab.h.find(x=>x.d.includes(d));
@@ -5127,7 +5190,7 @@ function initOrRefreshLabs(){
   if(!labsMap){
     labsMap=L.map('labs-map',{zoomControl:true});
     labsSetTiles();
-    labsMap.setView([homeCoords.lat,homeCoords.lng],10);
+    labsMap.setView(...startView(10));
     labsMap.on('popupopen',(e)=>{
       // onclick assignment: Leaflet reuses popup nodes (see updateMapMarkers)
       e.popup._contentNode.querySelectorAll('[data-lab-nav]').forEach(b=>{
@@ -5135,7 +5198,7 @@ function initOrRefreshLabs(){
       });
     });
   } else labsMap.invalidateSize();
-  if(!labsOrigin) labsOrigin={lat:homeCoords.lat,lng:homeCoords.lng,src:'home'};
+  if(!labsOrigin||labsOrigin.src==='home') labsOrigin=homeCoords?{lat:homeCoords.lat,lng:homeCoords.lng,src:'home'}:null;
   renderLabs();
   locateForLabs(false); // refresh position on every visit to the tab
 }
@@ -5159,38 +5222,42 @@ function locateForLabs(userAsked){
   },()=>{
     done();
     if(labsOrigin&&labsOrigin.src==='gps') return; // keep the last good fix
-    labsOrigin={lat:homeCoords.lat,lng:homeCoords.lng,src:'home'};
+    labsOrigin=homeCoords?{lat:homeCoords.lat,lng:homeCoords.lng,src:'home'}:null;
     renderLabs();
-    if(userAsked) showToast('Couldn’t get your location — showing distance from home base');
+    if(userAsked) showToast('Couldn’t get your location'+(homeCoords?' — showing distance from home base':''));
   },{enableHighAccuracy:false,maximumAge:60000,timeout:12000});
 }
 function rankedLabs(){
-  const o=labsOrigin||{lat:homeCoords.lat,lng:homeCoords.lng};
-  return LAB_SITES.map((l,i)=>({...l,i,mi:haversine(o,l),st:labStatus(l)})).sort((a,b)=>a.mi-b.mi);
+  const o=labsOrigin;
+  const all=labBook.sites.map((l,i)=>({...l,i,mi:o?haversine(o,l):null,st:labStatus(l)}));
+  return o?all.sort((a,b)=>a.mi-b.mi):all.sort((a,b)=>a.n.localeCompare(b.n));
 }
 function renderLabs(){
   const list=document.getElementById('labs-list');
   if(!list) return;
-  const ranked=rankedLabs();
-  const nearest=ranked[0], nearestOpen=ranked.find(x=>x.st.open);
+  const ranked=rankedLabs(), gps=!!labsOrigin&&labsOrigin.src==='gps';
+  const nearest=labsOrigin?ranked[0]:null, nearestOpen=labsOrigin?ranked.find(x=>x.st.open):null;
   const lbl=document.getElementById('labs-origin-lbl');
-  if(lbl) lbl.textContent=labsLocating&&labsOrigin.src!=='gps' ? 'Finding your location…'
-    : labsOrigin.src==='gps' ? 'Closest to where you are now'
-    : 'From home base (location off)';
-  list.innerHTML=ranked.map((l,k)=>{
+  if(lbl) lbl.textContent=labsLocating&&!gps ? 'Finding your location…'
+    : gps ? 'Closest to where you are now'
+    : labsOrigin ? 'From home base (location off)' : 'Turn on location to see the closest';
+  document.getElementById('labs-foot').innerHTML=[labBook.info?escAttr(labBook.info):'',ranked.length&&labsOrigin?'~ straight-line miles':''].filter(Boolean).join(' · ')
+    +(labBook.phone?`<br>Info <a href="tel:${escAttr(labBook.phone.replace(/[^\d+]/g,''))}">${escAttr(labBook.phone)}</a>`:'')+(labBook.fax?` · Fax ${escAttr(labBook.fax)}`:'');
+  list.innerHTML=!ranked.length?`<div class="labs-empty">${labsLoaded?'<b>No labs yet</b>Add the places you drop off specimens, and Roundly will show the closest one that’s open.':'Your labs will show when you have signal.'}</div>`:ranked.map((l,k)=>{
     const tags=[];
     if(l===nearest) tags.push('<span class="lab-chip best">Closest</span>');
-    else if(l===nearestOpen&&!nearest.st.open) tags.push('<span class="lab-chip best">Closest open</span>');
-    tags.push(`<span class="lab-chip">~${l.mi.toFixed(1)} mi</span>`);
+    else if(nearest&&l===nearestOpen&&!nearest.st.open) tags.push('<span class="lab-chip best">Closest open</span>');
+    if(l.mi!=null) tags.push(`<span class="lab-chip">~${l.mi.toFixed(1)} mi</span>`);
     tags.push(`<span class="lab-chip ${l.st.cls}">${escAttr(l.st.t)}</span>`);
-    return `<div class="lab-card${l===nearest||(l===nearestOpen&&!nearest.st.open)?' nearest':''}${l.st.open?'':' is-closed'}" onclick="focusLab(${l.i})">
+    return `<div class="lab-card${l===nearest||(l===nearestOpen&&nearest&&!nearest.st.open)?' nearest':''}${l.st.open||l.st.cls==='unknown'?'':' is-closed'}" onclick="focusLab(${l.i})">
       <div class="lab-rank">${k+1}</div>
       <div class="lab-body">
         <div class="lab-name">${escAttr(l.n)}</div>
         <div class="lab-addr">${escAttr(l.addr)}</div>
-        <div class="lab-addr">${escAttr(l.hrs)}${l.note?' · '+escAttr(l.note):''}</div>
+        ${l.hrs||l.note?`<div class="lab-addr">${[l.hrs,l.note].filter(Boolean).map(escAttr).join(' · ')}</div>`:''}
         <div class="lab-meta">${tags.join('')}</div>
       </div>
+      <button class="lab-edit" onclick="event.stopPropagation();openLabPanel(${l.i})" aria-label="Edit ${escAttr(l.n)}">${ico('edit')}</button>
       <button class="lab-go" onclick="event.stopPropagation();labNav(${l.i})" aria-label="Navigate to ${escAttr(l.n)}">Go</button>
     </div>`;
   }).join('');
@@ -5198,19 +5265,19 @@ function renderLabs(){
   if(labsGroup) labsMap.removeLayer(labsGroup);
   labsGroup=L.featureGroup(); labsMarkers={};
   const o=labsOrigin;
-  const meIcon=o.src==='gps'
+  const meIcon=gps
     ? L.divIcon({html:'<div class="me-dot"></div>',className:'',iconSize:[16,16],iconAnchor:[8,8]})
     : makeHomePin();
-  L.marker([o.lat,o.lng],{icon:meIcon,zIndexOffset:1000})
-    .bindPopup(`<div class="lf-popup"><h4>${o.src==='gps'?'You are here':'Home Base'}</h4></div>`).addTo(labsGroup);
+  if(o) L.marker([o.lat,o.lng],{icon:meIcon,zIndexOffset:1000})
+    .bindPopup(`<div class="lf-popup"><h4>${gps?'You are here':'Home Base'}</h4></div>`).addTo(labsGroup);
   ranked.forEach((l,k)=>{
-    const isBest=l===nearest||(l===nearestOpen&&!nearest.st.open);
-    const icon=L.divIcon({html:`<div class="marker-pin lab-pin${l.st.open?'':' closed'}${isBest?' nearest':''}">${k+1}</div>`,className:'',iconSize:[28,28],iconAnchor:[14,14],popupAnchor:[0,-16]});
+    const isBest=l===nearest||(!!nearest&&l===nearestOpen&&!nearest.st.open);
+    const icon=L.divIcon({html:`<div class="marker-pin lab-pin${l.st.open||l.st.cls==='unknown'?'':' closed'}${isBest?' nearest':''}">${k+1}</div>`,className:'',iconSize:[28,28],iconAnchor:[14,14],popupAnchor:[0,-16]});
     labsMarkers[l.i]=L.marker([l.lat,l.lng],{icon,zIndexOffset:isBest?500:0})
       .bindPopup(`<div class="lf-popup">
         <h4>${escAttr(l.n)}</h4>
         <p>${escAttr(l.addr)}</p>
-        <p><span class="pop-tag" style="background:#F4ECF7;color:#6C3483">~${l.mi.toFixed(1)} mi</span>
+        <p>${l.mi!=null?`<span class="pop-tag" style="background:#F4ECF7;color:#6C3483">~${l.mi.toFixed(1)} mi</span>`:''}
            <span class="pop-tag" style="background:${l.st.cls==='open'?'#D1F2EB;color:#0E7C66':l.st.cls==='closed'?'#FADBD8;color:#A93226':'#FDEBD0;color:#A85A0E'}">${escAttr(l.st.t)}</span></p>
         <button class="btn-nav" data-lab-nav="${l.i}">Navigate here</button>
       </div>`,{maxWidth:260})
@@ -5219,20 +5286,79 @@ function renderLabs(){
   labsGroup.addTo(labsMap);
   if(labsNeedsFit) fitLabsMap();
 }
-// Frame you + the 3 nearest sites (the whole list spans Denver to Monroe).
+// Frame you + the 3 nearest sites; the whole list can span a metro area.
 function fitLabsMap(){
-  if(!labsMap||!labsOrigin) return;
-  const pts=[[labsOrigin.lat,labsOrigin.lng]].concat(rankedLabs().slice(0,3).map(l=>[l.lat,l.lng]));
+  if(!labsMap) return;
+  const pts=(labsOrigin?[[labsOrigin.lat,labsOrigin.lng]]:[]).concat(rankedLabs().slice(0,labsOrigin?3:undefined).map(l=>[l.lat,l.lng]));
+  if(!pts.length) return;
   try{labsMap.fitBounds(L.latLngBounds(pts).pad(0.2),{maxZoom:14,animate:false});labsNeedsFit=false;}catch(e){}
 }
 function focusLab(i){
-  const l=LAB_SITES[i], mk=labsMarkers[i];
+  const l=labBook.sites[i], mk=labsMarkers[i];
   if(!labsMap||!l) return;
   labsMap.setView([l.lat,l.lng],Math.max(labsMap.getZoom(),13),{animate:false});
   if(mk) mk.openPopup();
 }
+// Add or edit one lab
+const LAB_DAYS={wk:[1,2,3,4,5],sat:[1,2,3,4,5,6],all:[0,1,2,3,4,5,6]}, LAB_DAY_NAMES={wk:'Mon–Fri',sat:'Mon–Sat',all:'Every day'};
+let labEdit=null; // {i, hours: the hour fields as opened}
+function labHourFields(){ return ['lab-days','lab-open','lab-close'].map(id=>document.getElementById(id).value).join('|'); }
+function openLabPanel(i){
+  if(!labsLoaded||usingCopy){ showToast('Your labs haven’t loaded yet. Try again when you have signal'); return; }
+  const l=labBook.sites[i]||null, set=(id,v)=>{document.getElementById(id).value=v;};
+  const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  // Hours this form can't show (lunch breaks, different Saturdays) stay as they are unless retyped
+  const r=l&&l.h.length===1&&!l.h[0].l?l.h[0]:null, days=r&&Object.keys(LAB_DAYS).find(k=>LAB_DAYS[k].join()===r.d.join());
+  set('lab-name',l?l.n:''); set('lab-addr',l?l.addr:''); set('lab-note',l&&l.note||'');
+  set('lab-days',days||'wk'); set('lab-open',days?hhmm(r.o):''); set('lab-close',days?hhmm(r.c):'');
+  const keeps=!!l&&l.h.length>0&&!days;
+  document.getElementById('lab-hours-now').textContent=keeps?`Now: ${l.hrs}. Leave these empty to keep it.`:'Optional. Shows whether the lab is open.';
+  document.getElementById('lab-panel-title').textContent=l?'Edit lab':'Add a lab';
+  document.getElementById('lab-save').textContent=l?'Save':'Add lab';
+  document.getElementById('lab-remove').style.display=l?'':'none';
+  window._pendingLabCoords=null; labEdit={i:l?i:null,hours:labHourFields()};
+  document.getElementById('lab-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+}
+let labBusy=false;
+async function saveLab(){
+  if(labBusy||!labEdit) return;
+  const val=id=>document.getElementById(id).value.trim();
+  const old=labEdit.i==null?null:labBook.sites[labEdit.i];
+  const lab={n:val('lab-name'),addr:val('lab-addr'),hrs:old?old.hrs:'',h:old?old.h:[]};
+  if(!lab.n||!lab.addr){ showToast('Add a name and an address'); return; }
+  if(val('lab-note')) lab.note=val('lab-note');
+  if(labHourFields()!==labEdit.hours){
+    const min=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;}, o=val('lab-open'), c=val('lab-close'), d=val('lab-days');
+    if(!o&&!c){ if(!labEdit.hours.endsWith('||')){ lab.h=[]; lab.hrs=''; } }
+    else if(!o||!c||min(c)<=min(o)){ showToast('Check the opening and closing times'); return; }
+    else { lab.h=[{d:LAB_DAYS[d],o:min(o),c:min(c)}]; lab.hrs=`${LAB_DAY_NAMES[d]} ${labClock(min(o))}–${labClock(min(c))}`; }
+  }
+  labBusy=true;
+  const btn=document.getElementById('lab-save'); btn.disabled=true;
+  try{
+    let at=window._pendingLabCoords||(old&&old.addr===lab.addr?{lat:old.lat,lng:old.lng}:null);
+    if(!at){
+      let found=[]; try{ found=await geocodeSearch(lab.addr); }catch(e){}
+      if(!found.length){ showToast('Couldn’t find that address. Try: Street, City, State'); return; }
+      at={lat:parseFloat(found[0].lat),lng:parseFloat(found[0].lon)};
+    }
+    Object.assign(lab,at);
+    const sites=labBook.sites.slice();
+    if(labEdit.i==null) sites.push(lab); else sites[labEdit.i]=lab;
+    if(await saveLabs({...labBook,sites})){ closeAllPanels(); showToast(old?'Lab saved':'Lab added'); }
+  } finally { labBusy=false; btn.disabled=false; }
+}
+async function removeLab(){
+  if(labBusy||!labEdit||labEdit.i==null) return;
+  const before=labBook, name=labBook.sites[labEdit.i].n;
+  const sites=before.sites.filter((l,k)=>k!==labEdit.i);
+  labBusy=true;
+  try{ if(await saveLabs(sites.length?{...before,sites}:{sites})){ closeAllPanels(); showUndoToast(`${name} removed`,()=>saveLabs(before)); } }
+  finally{ labBusy=false; }
+}
 function labNav(i){
-  const l=LAB_SITES[i];
+  const l=labBook.sites[i];
   if(!l) return;
   window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(l.addr)+'&travelmode=driving','_blank');
 }
@@ -5329,6 +5455,7 @@ function renderList(){
   renderDaySub();
   const sorted=getSorted();
   const isToday=listSelectedDate===todayStr();
+  const homeNudge=settingsLoaded&&!homeCoords?'<div class="details-nudge" data-action="home" role="button">Set your home base so mileage counts the drive to your first visit and back</div>':'';
   if(!sorted.length){
     // "No visits today" would be a lie when they simply didn't load
     if(loadFailed&&loadedForUid!==currentUser?.id){
@@ -5336,9 +5463,9 @@ function renderList(){
       return;
     }
     // Brand-new account (no visits anywhere yet) gets a welcome instead
-    c.innerHTML=visits.length===0
+    c.innerHTML=homeNudge+(visits.length===0
       ? `<div class="empty-state tap" onclick="openAddPanel()" title="Add your first visit"><div class="empty-icon"><svg class="logo-mark" viewBox="21 20 1000 1000" aria-hidden="true"><use href="#logo-mark"/></svg></div><p><strong>Welcome to Roundly!</strong><br>Tap here or the <strong>+</strong> button to add your first patient visit — your route, mileage, and points build from there.</p></div>`
-      : `<div class="empty-state tap" onclick="openAddPanel()" title="Add a visit"><div class="empty-icon">${ico('cal')}</div><p>No visits for ${isToday?'today':'this day'}.<br>Tap <strong>+</strong> to add a patient.</p></div>`;
+      : `<div class="empty-state tap" onclick="openAddPanel()" title="Add a visit"><div class="empty-icon">${ico('cal')}</div><p>No visits for ${isToday?'today':'this day'}.<br>Tap <strong>+</strong> to add a patient.</p></div>`);
     return;
   }
   const {etas}=computeEtas(listSelectedDate);
@@ -5348,7 +5475,7 @@ function renderList(){
   const next=isToday?route.find(isOpen):null;
   const todo=sorted.filter(v=>isOpen(v)&&v!==next);
   const closed=sorted.filter(v=>!isOpen(v));
-  const html=[];
+  const html=homeNudge?[homeNudge]:[];
 
   if(next) html.push(heroHtmlFor(next,etas));
   else if(isToday&&route.length) html.push(`<div class="route-complete">✓ Route done — ${route.length}/${route.length} visits · ${calcDayPoints(listSelectedDate).toFixed(2)} pts${isPPV()?' · '+fmtMoney(calcDayPay(listSelectedDate)):''} today</div>`);
@@ -5556,7 +5683,7 @@ function exportSummary(){
   const weekPay=calcWeekPay(wOff);
   const payLine=ppv?` | Pay: ${fmtMoney(dayPay)}`:'';
   let txt=`ROUNDLY — DAILY ROUTE SUMMARY\n${d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}\n`;
-  txt+=`Starting from: ${homeCoords.label}\nMileage: ${mi.toFixed(1)} mi (${milesAreRoad()?'road distance':'straight-line estimate'})\n`;
+  txt+=`Starting from: ${homeCoords?homeCoords.label:'first visit (no home base set)'}\nMileage: ${mi.toFixed(1)} mi (${milesAreRoad()?'road distance':'straight-line estimate'})\n`;
   txt+=`This day: ${todayPts.toFixed(2)} pts${payLine} | Week: ${weekPts.toFixed(2)} / ${weeklyTarget} pts${ppv?` | ${fmtMoney(weekPay)}`:''}\n\nVISITS:\n${'─'.repeat(50)}\n`;
   sorted.forEach((v,i)=>{
     const li=legInfoFor(v);
@@ -5616,13 +5743,14 @@ async function exportMileageLog(){
     const stops=byDay[ds].slice().sort((a,b)=>optimizedDates[ds]
       ? (a.num-b.num||a.time.localeCompare(b.time))
       : (a.time.localeCompare(b.time)||a.num-b.num));
-    let prev={label:homeCoords.label,coords:homeCoords};
+    let prev=homeCoords&&{label:homeCoords.label,coords:homeCoords};
     for(const v of stops){
-      const mi=haversine(prev.coords,v.coords);
+      const mi=prev?haversine(prev.coords,v.coords):0;
       total+=mi;
-      csv+=[ds,esc(prev.label),esc(v.addr),mi.toFixed(1),esc('Home health patient visit')].join(',')+'\r\n';
+      if(prev) csv+=[ds,esc(prev.label),esc(v.addr),mi.toFixed(1),esc('Home health patient visit')].join(',')+'\r\n';
       prev={label:v.addr,coords:v.coords};
     }
+    if(!homeCoords) continue;
     const back=haversine(prev.coords,homeCoords);
     total+=back;
     csv+=[ds,esc(prev.label),esc(homeCoords.label),back.toFixed(1),esc('Return to base')].join(',')+'\r\n';
@@ -5683,7 +5811,7 @@ function applyQuickMode(on){
 }
 function closeAllPanels(){
   document.activeElement?.blur?.(); // or the keyboard stays up and pushes the header under the clock
-  ['add-panel','settings-panel','extra-panel'].forEach(id=>document.getElementById(id).classList.remove('open'));
+  ['add-panel','settings-panel','extra-panel','lab-panel'].forEach(id=>document.getElementById(id).classList.remove('open'));
   document.getElementById('overlay').classList.remove('open');
   document.getElementById('addr-dropdown').classList.remove('open');
   document.getElementById('name-dropdown').classList.remove('open');
@@ -5722,6 +5850,7 @@ function renderAll(){
   renderList();renderStats();
   if(driveIsOpen())renderDriveMode();
   if(currentView==='map')updateMapMarkers();
+  if(currentView==='labs')renderLabs();
   if(currentView==='summary')renderSummary();
   if(currentView==='points')renderPoints();
   if(currentView==='calendar')renderCalendar();

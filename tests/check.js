@@ -48,11 +48,26 @@ for (const c of ['toast', 'undo-bar']) {
 for (const m of html.matchAll(/font-size:(?!var\(--fs-(?:tiny|small|body|large|title|big|huge)\)|inherit)[^;}"]*/g)) problems.push(`index.html: ${m[0]} is not one of the --fs- sizes`);
 for (const m of html.matchAll(/(?![✓✕⌫⛶▾])[\p{Extended_Pictographic}\uFE0F]/gu)) if (!/[©®™]/.test(m[0])) problems.push(`index.html: emoji ${m[0]} on line ${html.slice(0, m.index).split('\n').length}`);
 
+// 7. Every database table is locked to its owner. A table without row level
+// security would be readable by anyone holding the public key in this page.
+const migDir = path.join(__dirname, '..', 'supabase', 'migrations');
+const sql = fs.readdirSync(migDir).sort().map(f => fs.readFileSync(path.join(migDir, f), 'utf8')).join('\n').replace(/--.*$/gm, '').toLowerCase();
+const tables = [...sql.matchAll(/create table (?:if not exists )?(?:public\.)?(\w+)\s*\(([\s\S]*?)\n\);/g)];
+if (tables.length < 6 || tables.length !== (sql.match(/create table/g) || []).length) problems.push('migrations: could not read every create table');
+for (const [, name, body] of tables) {
+  if (!new RegExp(`alter table (?:public\\.)?${name} enable row level security`).test(sql)) problems.push(`migrations: ${name} has no row level security`);
+  if (!/user_id uuid[^,]*references auth\.users\(id\) on delete cascade/.test(body)) problems.push(`migrations: ${name} needs user_id ... references auth.users(id) on delete cascade`);
+  if (!new RegExp(`revoke all on [^;]*\\b${name}\\b[^;]* from [^;]*\\banon\\b`).test(sql)) problems.push(`migrations: ${name} is not closed to signed-out visitors (revoke all ... from anon)`);
+}
+for (const [p] of sql.matchAll(/create policy[^;]*;/g)) for (const [, rule] of p.matchAll(/(?:using|with check) (\(.*?\))(?= with check|;|$)/g))
+  if (!/^\(\(?(?:select )?auth\.uid\(\)\)? = user_id\)$/.test(rule)) problems.push(`migrations: policy is not "only my own rows": ${p.slice(0, 90)}`);
+if (/disable row level security|no force row level|security definer(?! set search_path = '')/.test(sql) || /grant [^;]* to [^;]*\banon\b/.test(sql)) problems.push('migrations: something loosens access');
+
 if (problems.length) { console.error('CHECK FAILED\n - ' + problems.join('\n - ')); process.exit(1); }
 console.log('Static checks passed');
 
-// 7. Behaviour tests, side by side.
-Promise.all(['hipaa_tests.js', 'error_tests.js', 'visits_tests.js', 'native_tests.js', 'offline_tests.js'].map(f => new Promise(done => {
+// 8. Behaviour tests, side by side.
+Promise.all(['hipaa_tests.js', 'error_tests.js', 'visits_tests.js', 'native_tests.js', 'offline_tests.js', 'account_tests.js'].map(f => new Promise(done => {
   const p = spawn(process.execPath, [path.join(__dirname, f)]);
   let out = '';
   p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d);

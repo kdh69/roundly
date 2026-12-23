@@ -57,5 +57,30 @@ const { els, run, ok, finish, crash } = require('./harness');
   h = draw(`[mk(1,'<img src=x onerror=1>','08:00','pending',{addr:'<b>1</b>',notes:'<i>n</i>'}),mk(2,'<img src=y>','09:00','pending',{addr:'<b>2</b>',notes:'<i>m</i>'}),mk(3,'<img src=z>','07:00','done')]`);
   ok(!/<img|<b>|<i>/.test(h), 'names, addresses and notes are escaped');
 
+  console.log('Map: the stop card');
+  run(`listSelectedDate=T;leafletMap={invalidateSize(){},panTo(c){panned.push(c)},setView(){}};var panned=[];mapNeedsFit=false;
+    updateMapMarkers=()=>{renderMapCard()}`); // the pins themselves need a real Leaflet
+  const card = src => { if (src) run(`mapPick=null;mapCardShown=null;visits=${src}`); run(`renderMapCard()`); return els['map-card'].innerHTML; };
+  h = card(day);
+  ok(h.includes('Cat') && h.includes('Next stop, 10:00 AM') && h.includes('Arrive ~'), 'opens on the next stop, with an arrival time');
+  run(`stepMapStop(1)`); ok(card().includes('Dee') && card().includes('Stop 3 of 4'), 'next arrow or swipe moves one stop on');
+  run(`stepMapStop(1);stepMapStop(1);stepMapStop(1)`); ok(card().includes('Eve'), 'and stops at the last one');
+  run(`selectMapStop(2)`); ok(card().includes('Bob') && card().includes('Unskip'), 'tapping a skipped pin shows it');
+  run(`selectMapStop(1)`); ok(card().includes('Ann') && card().includes('Not done'), 'tapping a finished pin keeps it on the card');
+  run(`selectMapStop(3);panned=[];visits.find(v=>v.id===3).status='done'`);
+  ok(card().includes('Dee') && run(`panned.length`) === (run(`!!visits.find(v=>v.id===4).coords`) ? 1 : 0), 'finishing the stop moves the card on');
+  run(`panned=[]`); card(); ok(run(`panned.length`) === 0, 'a redraw alone never moves the map');
+  ok(card(`[mk(1,'Ann','08:00','done')]`).includes('All done') && card(`[]`).includes('No visits'), 'finished and empty days say so');
+  ok(!/<img|<b>|<i>/.test(card(`[mk(1,'<img src=x>','08:00','pending',{addr:'<b>1</b>',notes:'<i>n</i>'})]`)), 'card text is escaped');
+
+  console.log('Map: location only while the map is on screen');
+  run(`var stopped=[],started=0;geoAvailable=()=>true;geoWatch=()=>++started;geoStop=i=>stopped.push(i);currentView='list';startMapWatch()`);
+  ok(run(`started`) === 0, 'not on other tabs');
+  run(`currentView='map';startMapWatch();startMapWatch()`); ok(run(`started`) === 1, 'one watch on the map');
+  run(`switchView('list')`); ok(run(`stopped.join()`) === '1' && run(`mapWatchId`) === null, 'leaving the map stops it');
+  run(`mapPick={id:5,status:'pending'};switchView('map')`); ok(run(`mapPick`) === null, 'coming back to the map starts on the next stop again');
+
+  ok(run(`['World_Transportation','World_Boundaries_and_Places'].every(l=>TILES.hybrid.labels.some(u=>u.includes(l)))`), '"Satellite with roads" really draws roads');
+
   finish();
 })().catch(crash);

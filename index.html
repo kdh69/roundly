@@ -507,23 +507,45 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 #leaflet-map{flex:1;z-index:1;min-height:0}
 .leaflet-container{height:100%;width:100%}
 .dark-tiles .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.88) saturate(.6)}
-.map-controls{padding:10px 12px;display:flex;gap:8px;border-top:none;background:transparent;flex-shrink:0;flex-wrap:wrap}
-.map-ctrl-btn{flex:1;min-width:120px;padding:10px 8px;border-radius:var(--radius-md);border:none;background:var(--white);color:var(--text-muted);font-size:var(--fs-small);font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:var(--shadow-sm)}
-.map-ctrl-btn.primary{background:var(--accent-grad);color:white}
-.map-ctrl-btn.success{background:var(--teal);color:white}
-.map-layer-toggle{display:flex;gap:6px;padding:8px 12px 6px;border-bottom:none;background:transparent;flex-shrink:0}
-.layer-btn{flex:1;padding:7px;font-size:var(--fs-small);font-weight:600;border:none;border-radius:20px;background:var(--white);color:var(--text-muted);cursor:pointer;box-shadow:var(--shadow-sm)}
-.layer-btn.active{background:var(--accent-grad);color:white}
+/* The Map tab is all map: the points card gives way, the date and buttons
+   float on top, and the stop card sits below. */
+body.on-map .app-header .summary-card{display:none}
+.map-date{position:absolute;top:10px;left:10px;right:62px;z-index:500;display:flex;align-items:center;gap:2px;padding:3px;border-radius:24px;background:var(--white);box-shadow:0 2px 8px rgba(0,0,0,0.25)}
+.map-date .date-strip-btn{font-size:var(--fs-big);color:var(--text);line-height:1;background:none;box-shadow:none;flex-shrink:0}
+.map-date .date-strip-label{min-width:0;line-height:1.25}
+.map-date .date-strip-today{margin-right:4px}
+.map-tools{position:absolute;top:10px;right:10px;z-index:500;display:flex;flex-direction:column;gap:9px}
+.map-tool{width:44px;height:44px;border-radius:50%;border:none;background:var(--white);color:var(--text);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.25);display:flex;align-items:center;justify-content:center}
+.map-tool:last-child .ico{stroke-width:3.4}
+.map-tool:active,.map-drive:active{transform:scale(0.95)}
+.map-drive{position:absolute;right:10px;bottom:30px;z-index:500;min-height:44px;padding:0 17px 0 14px;border:none;border-radius:22px;background:var(--accent-grad);color:#fff;font-size:var(--fs-body);font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:flex;align-items:center;gap:7px}
+.map-card{flex-shrink:0;background:var(--white);padding:8px 14px 12px;box-shadow:0 -3px 14px rgba(0,0,0,0.12);position:relative;z-index:2;touch-action:pan-y}
+.mc-head{display:flex;align-items:center;gap:4px;min-height:40px}
+.mc-when{flex:1;min-width:0;text-align:center;font-size:var(--fs-body);font-weight:800;color:var(--accent-text)}
+.mc-step{width:42px;height:40px;border:none;background:none;color:var(--text);font-size:var(--fs-big);font-weight:800;line-height:1;cursor:pointer}
+.mc-step:disabled{opacity:0.25;cursor:default}
+.mc-body{cursor:pointer;padding:0 4px}
+.mc-name{font-size:var(--fs-title);font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.mc-addr{font-size:var(--fs-body);font-weight:600;color:var(--text-muted);margin-top:2px;overflow-wrap:anywhere}
+.mc-meta{font-size:var(--fs-body);font-weight:700;margin-top:3px}
+.mc-note{display:flex;gap:7px;font-size:var(--fs-body);font-weight:600;color:var(--text-muted);margin-top:4px}
+.mc-note span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.mc-actions{display:flex;gap:9px;margin-top:10px}
+.mc-btn{flex:1;min-height:48px;border:none;border-radius:var(--radius-md);background:var(--gray-100);color:var(--text);font-size:var(--fs-large);font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+[data-theme="dark"] .mc-btn:not(.go){background:rgba(255,255,255,0.12)}
+.mc-btn:active{transform:scale(0.98)}
+.mc-btn.go{background:var(--accent-grad);color:#fff}
+.mc-btn.more{flex:0 0 50px}
+.mc-empty{text-align:center;padding:10px 4px 4px;font-size:var(--fs-large);font-weight:700}
 .lf-popup h4{font-size:var(--fs-body);font-weight:700;color:var(--accent-text);margin-bottom:4px}
 .lf-popup p{font-size:var(--fs-small);color:var(--text-muted);margin-bottom:2px}
 .lf-popup .pop-tag{display:inline-block;font-size:var(--fs-tiny);font-weight:700;padding:2px 6px;border-radius:20px;margin:3px 2px 0 0}
 .lf-popup .btn-nav{display:block;width:100%;padding:7px;margin-top:6px;border-radius:var(--radius-sm);border:none;background:var(--accent-grad);color:white;font-size:var(--fs-small);font-weight:700;cursor:pointer;text-align:center}
-.lf-popup .pop-row{display:flex;gap:6px;margin-top:8px}
-.lf-popup .pop-btn{flex:1;padding:7px 4px;border-radius:var(--radius-sm);border:none;color:white;font-size:var(--fs-small);font-weight:700;cursor:pointer;text-align:center}
 .marker-pin{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-small);font-weight:700;color:white;border:2.5px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.35)}
-/* The NEXT pending stop stands out from the rest of the route */
-.marker-pin.next-stop{transform:scale(1.22);box-shadow:0 0 0 3px rgba(255,255,255,0.55),0 3px 9px rgba(0,0,0,0.45)}
+/* The stop on the card stands out from the rest of the route */
+.marker-pin.on-card{transform:scale(1.22);box-shadow:0 0 0 3px rgba(255,255,255,0.55),0 3px 9px rgba(0,0,0,0.45)}
 .map-wrap{position:relative;flex:1;display:flex;min-height:0}
+
 .map-fit-btn{position:absolute;top:12px;right:12px;z-index:500;width:38px;height:38px;border-radius:50%;border:none;background:var(--white);color:var(--text);font-size:var(--fs-large);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.25);display:flex;align-items:center;justify-content:center}
 .map-fit-btn:active{transform:scale(0.93)}
 
@@ -909,27 +931,23 @@ body:not(.other-tab) .sync-badge{order:3;margin:0 auto}
 
   <!-- VIEW: MAP -->
   <div id="view-map">
-    <div class="date-strip">
-      <button class="date-strip-btn" onclick="shiftListDate(-1)" aria-label="Previous day">‹</button>
-      <div class="date-strip-label" id="map-date-label" onclick="switchView('calendar')">Today</div>
-      <button class="date-strip-btn" onclick="shiftListDate(1)" aria-label="Next day">›</button>
-      <button class="date-strip-today" id="map-date-today-btn" onclick="goToToday()" style="display:none">Today</button>
-    </div>
-    <div class="map-layer-toggle">
-      <button class="layer-btn active" id="btn-satellite" onclick="setLayer('satellite')">Satellite</button>
-      <button class="layer-btn" id="btn-street" onclick="setLayer('street')">Street</button>
-      <button class="layer-btn" id="btn-hybrid" onclick="setLayer('hybrid')">Hybrid</button>
-    </div>
     <div class="map-wrap">
       <div id="leaflet-map"></div>
-      <button class="map-fit-btn" onclick="fitMapToRoute()" title="Fit route in view" aria-label="Fit route in view">⛶</button>
+      <div class="map-date">
+        <button class="date-strip-btn" onclick="shiftListDate(-1)" aria-label="Previous day">‹</button>
+        <div class="date-strip-label" id="map-date-label" onclick="switchView('calendar')" role="button">Today</div>
+        <button class="date-strip-today" id="map-date-today-btn" onclick="goToToday()" style="display:none">Today</button>
+        <button class="date-strip-btn" onclick="shiftListDate(1)" aria-label="Next day">›</button>
+      </div>
+      <div class="map-tools">
+        <button class="map-tool" onclick="openMapStyleMenu()" aria-label="Map style"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 5-9 5-9-5zM3.5 13.5L12 18l8.500-4.500"/></svg></button>
+        <button class="map-tool" onclick="mapLocate()" aria-label="Show my location"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.500"/><path d="M12 2.500V6M12 18v3.500M2.500 12H6M18 12h3.500"/></svg></button>
+        <button class="map-tool" onclick="fitMapToRoute()" aria-label="Show the whole route"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+        <button class="map-tool" onclick="openMapMenu()" aria-label="More route options"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
+      </div>
+      <button class="map-drive" onclick="enterDriveMode()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4l2.5-6h13L21 12v4zM3 12h18M6 16v3M18 16v3"/></svg>Drive</button>
     </div>
-    <div class="map-controls">
-      <button class="map-ctrl-btn primary" onclick="enterDriveMode()"><svg class="ico " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4l2.5-6h13L21 12v4zM3 12h18M6 16v3M18 16v3"/></svg>Drive Mode</button>
-      <button class="map-ctrl-btn" onclick="openFullRoute()">Open in Maps</button>
-      <button class="map-ctrl-btn success" onclick="optimizeRoute()">Optimize Route</button>
-      <button class="map-ctrl-btn num-dir-btn" onclick="toggleVisitNumDir()">Earliest first</button>
-    </div>
+    <div class="map-card" id="map-card"></div>
   </div>
 
   <!-- VIEW: LABS (Atrium lab drop-off sites) -->
@@ -1543,8 +1561,10 @@ const TILES = {
   // Dark mode darkens these same tiles with a CSS filter (.dark-tiles) — no
   // second map provider, no API key.
   street:{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',attr:'&copy; OpenStreetMap contributors'},
-  hybrid:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',attr:'Tiles &copy; Esri',labels:'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'}
+  hybrid:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',attr:'Tiles &copy; Esri',labels:['World_Transportation','World_Boundaries_and_Places'].map(l=>`https://services.arcgisonline.com/ArcGIS/rest/services/Reference/${l}/MapServer/tile/{z}/{y}/{x}`)}
 };
+// Roads and place names drawn over the satellite picture
+function overlayTiles(urls){ return L.layerGroup(urls.map(u=>L.tileLayer(u,{attribution:'',maxZoom:19,opacity:0.85}))); }
 function isDarkTheme(){return document.documentElement.getAttribute('data-theme')==='dark'}
 
 // ─── AUTH GATE ────────────────────────────────────────────────────────────────
@@ -1802,6 +1822,16 @@ function setupEventDelegation(){
       }
     }
   },{passive:true});
+  // Map stop card: taps, and swipe left/right to move between stops.
+  const mcEl=document.getElementById('map-card');
+  mcEl.addEventListener('click',handleListClick);
+  let mc=null;
+  mcEl.addEventListener('touchstart',e=>{const p=e.changedTouches[0];mc={x:p.clientX,y:p.clientY};},{passive:true});
+  mcEl.addEventListener('touchend',e=>{
+    if(!mc) return;
+    const p=e.changedTouches[0], dx=p.clientX-mc.x, dy=p.clientY-mc.y; mc=null;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5) stepMapStop(dx<0?1:-1);
+  },{passive:true});
   // Drive Mode: swipe left/right to move between stops.
   const dmEl=document.getElementById('drive-mode');
   let dmTouchX=null;
@@ -1821,6 +1851,7 @@ function handleListClick(e){
   if(action==='optimize'){ optimizeRoute(); return; }
   if(action==='drive'){ enterDriveMode(); return; }
   if(action==='sort'){ openSortMenu(); return; }
+  if(action==='step'){ stepMapStop(Number(btn.getAttribute('data-dir'))); return; }
   if(action==='fold'){ foldToggled=foldToggled===listSelectedDate?null:listSelectedDate; renderList(); return; }
   const id = parseInt(btn.getAttribute('data-id'));
   if(!id) return;
@@ -4484,13 +4515,8 @@ function visitNumber(v){
 }
 function toggleVisitNumDir(){
   visitNumDir = visitNumDir==='asc' ? 'desc' : 'asc';
-  updateVisitNumDirBtn();
   renderAll();
   showToast(visitNumDir==='asc' ? 'Numbered earliest → latest' : 'Numbered latest → earliest');
-}
-function updateVisitNumDirBtn(){
-  const label = visitNumDir==='asc' ? 'Earliest first' : 'Latest first';
-  document.querySelectorAll('.num-dir-btn').forEach(b=>b.textContent=label);
 }
 function shiftListDate(dir){
   const d=new Date(listSelectedDate+'T12:00:00');
@@ -4721,8 +4747,10 @@ function switchView(view){
     document.getElementById('view-'+v).classList.toggle('visible',v===view);
     document.getElementById('nav-'+v).classList.toggle('active',v===view);
   });
+  document.body.classList.toggle('on-map', view==='map');
+  if(view!=='map') stopMapWatch();
   document.body.classList.toggle('other-tab', view!=='list'); // header shows the date row on Visits only
-  if(view==='map'){mapNeedsFit=true;setTimeout(initOrRefreshMap,80);}
+  if(view==='map'){mapPick=null;mapNeedsFit=true;setTimeout(initOrRefreshMap,80);}
   if(view==='summary')renderSummary();
   if(view==='points')renderPoints();
   if(view==='calendar')renderCalendar();
@@ -4827,17 +4855,17 @@ function selectDateAndGoToList(ds){
 // ─── MAP ──────────────────────────────────────────────────────────────────────
 function initOrRefreshMap(){
   if(!leafletMap){
-    leafletMap=L.map('leaflet-map',{zoomControl:true});
+    leafletMap=L.map('leaflet-map',{zoomControl:false});
+    L.control.zoom({position:'bottomleft'}).addTo(leafletMap);
     setLayer(currentLayer); // restores the layer remembered on this device
     leafletMap.setView([homeCoords.lat,homeCoords.lng],11);
   } else {leafletMap.invalidateSize();}
   updateMapMarkers();
+  startMapWatch();
 }
 function setLayer(name){
   currentLayer=name;
   saveLocalPref('roundlyMapLayer',name);
-  document.querySelectorAll('.layer-btn').forEach(b=>b.classList.remove('active'));
-  document.getElementById('btn-'+name).classList.add('active');
   if(leafletMap)setLayerOnMap(name);
   if(labsMap)labsSetTiles();
 }
@@ -4848,20 +4876,18 @@ function setLayerOnMap(name){
   leafletMap.getContainer().classList.toggle('dark-tiles',name==='street'&&isDarkTheme());
   tileLayer=L.tileLayer(cfg.url,{attribution:cfg.attr,maxZoom:19}).addTo(leafletMap);
   if(name==='hybrid'&&cfg.labels)
-    labelLayer=L.tileLayer(cfg.labels,{attribution:'',maxZoom:19,opacity:0.85}).addTo(leafletMap);
+    labelLayer=overlayTiles(cfg.labels).addTo(leafletMap);
 }
-function makePin(v){
+function makePin(v,onCard){
   const color=v.status==='done'?'#0E7C66':v.status==='confirmed'?'#1D4ED8':v.status==='skipped'?'#888':'#A85A0E';
-  // Highlight the next pending stop in the driving order
-  const nextPending=drivingVisits(v.date).find(x=>(x.status==='pending'||x.status==='confirmed')&&x.coords);
-  const isNext=!!nextPending&&nextPending.id===v.id;
-  return L.divIcon({html:`<div class="marker-pin${isNext?' next-stop':''}" style="background:${color}">${visitNumber(v)}</div>`,className:'',iconSize:[28,28],iconAnchor:[14,14],popupAnchor:[0,-16]});
+  return L.divIcon({html:`<div class="marker-pin${onCard?' on-card':''}" style="background:${color}">${visitNumber(v)}</div>`,className:'',iconSize:[28,28],iconAnchor:[14,14]});
 }
 function makeHomePin(){
   return L.divIcon({html:`<div class="marker-pin" style="background:#1B4F72;width:34px;height:34px;color:#fff">${ico('home')}</div>`,className:'',iconSize:[34,34],iconAnchor:[17,17],popupAnchor:[0,-18]});
 }
 function updateMapMarkers(){
   if(!leafletMap)return;
+  const onCard=renderMapCard();
   if(markersGroup)leafletMap.removeLayer(markersGroup);
   if(routeLine)leafletMap.removeLayer(routeLine);
   // Markers + route follow the day's DRIVING order, not the list's display sort
@@ -4874,25 +4900,9 @@ function updateMapMarkers(){
   sorted.forEach(v=>{
     if(!v.coords)return;
     const isSkipped=v.status==='skipped';
-    const pts=getPoints(v);
-    L.marker([v.coords.lat,v.coords.lng],{icon:makePin(v)})
-      .bindPopup(`<div class="lf-popup">
-        <h4>${visitNumber(v)}. ${escAttr(v.name)}</h4>
-        <p>${escAttr(v.addr)}</p>
-        <p>${v.time} &nbsp;|&nbsp; ${v.dur} min</p>
-        <p>
-          <span class="pop-tag" style="background:#D6EAF8;color:#1B4F72">${escAttr(CAT_LABELS[v.cat]||v.cat)}</span>
-          <span class="pop-tag" style="background:#FDEBD0;color:#A85A0E">${escAttr(TYPE_LABELS[v.type]||v.type)}</span>
-          <span class="pop-tag" style="background:#E8DAEF;color:#6C3483">${pts} pts</span>
-        </p>
-        ${v.notes?`<p style="font-style:italic;font-size:var(--fs-small)">${escAttr(v.notes)}</p>`:''}
-        <div class="pop-row">
-          ${(v.status==='pending'||v.status==='confirmed')?`<button class="pop-btn" style="background:#1D4ED8" data-action="confirm" data-id="${v.id}">${v.status==='confirmed'?'Unconfirm':'✓ Confirm'}</button>`:''}
-          <button class="pop-btn" style="background:var(--teal)" data-action="done" data-id="${v.id}">${v.status==='done'?'Undo':'✓ Done'}</button>
-          <button class="pop-btn" style="background:var(--gray-600)" data-action="edit" data-id="${v.id}">Edit</button>
-        </div>
-        <button class="btn-nav" data-action="nav" data-id="${v.id}">Navigate here</button>
-      </div>`,{maxWidth:260})
+    const isOn=!!onCard&&onCard.id===v.id;
+    L.marker([v.coords.lat,v.coords.lng],{icon:makePin(v,isOn),zIndexOffset:isOn?1000:0,title:v.name})
+      .on('click',()=>selectMapStop(v.id))
       .addTo(group);
     if(!isSkipped) routeCoords.push([v.coords.lat,v.coords.lng]); // skipped: pin stays, route line doesn't detour
   });
@@ -4907,29 +4917,148 @@ function updateMapMarkers(){
     routeLine=L.polyline(routeCoords,{color:accentMid,weight:3,opacity:0.7,dashArray:'8,6'}).addTo(leafletMap);
   }
   markersGroup=group;group.addTo(leafletMap);
-  leafletMap.off('popupopen');
-  leafletMap.on('popupopen',(e)=>{
-    // onclick assignment (not addEventListener) — Leaflet reuses the popup
-    // content node, so addEventListener would stack duplicate handlers on
-    // every reopen and fire actions multiple times.
-    e.popup._contentNode.querySelectorAll('[data-action]').forEach(btn=>{
-      const act=btn.getAttribute('data-action');
-      const id=parseInt(btn.getAttribute('data-id'));
-      btn.onclick=()=>{
-        if(act==='nav') navTo(id);
-        else if(act==='done'){leafletMap.closePopup();markDone(id);}
-        else if(act==='confirm'){leafletMap.closePopup();markConfirmed(id);}
-        else if(act==='edit'){leafletMap.closePopup();openEditPanel(id);}
-      };
-    });
-  });
   if(mapNeedsFit){
-    try{if(group.getLayers().length){leafletMap.fitBounds(group.getBounds().pad(0.15));mapNeedsFit=false;}}catch(e){}
+    try{if(group.getLayers().length){leafletMap.fitBounds(group.getBounds(),{paddingTopLeft:[34,80],paddingBottomRight:[72,50],maxZoom:15}); // clear of the floating date and buttons
+     mapNeedsFit=false;}}catch(e){}
   }
 }
 function fitMapToRoute(){
   mapNeedsFit=true;
   updateMapMarkers();
+}
+
+// ─── MAP: STOP CARD ───────────────────────────────────────────────────────────
+// The card under the map shows one stop: the one she picked (pin, arrows or
+// swipe), otherwise the next one still to do. Finishing or skipping the picked
+// stop lets go of it, so the card moves on by itself.
+let mapPick=null;       // {id, status} — status as last drawn
+let mapCardShown=null;  // id last drawn, to notice when the card moves on
+function mapCardStop(){
+  const day=routeVisits(listSelectedDate);
+  const v=mapPick&&day.find(x=>x.id===mapPick.id);
+  if(v){
+    const finished=v.status==='done'||v.status==='skipped';
+    if(!finished||v.status===mapPick.status){ mapPick.status=v.status; return v; }
+  }
+  mapPick=null;
+  return day.find(x=>x.status==='pending'||x.status==='confirmed')||null;
+}
+// The stops the arrows step through; a skipped one only while it is picked.
+function mapCardStops(cur){
+  return routeVisits(listSelectedDate).filter(v=>v.status!=='skipped'||(cur&&v.id===cur.id));
+}
+function mapCardHtml(v){
+  const stops=mapCardStops(v), i=stops.findIndex(x=>x.id===v.id);
+  const isNext=v.id===(stops.find(x=>x.status==='pending'||x.status==='confirmed')||{}).id;
+  const open=v.status==='pending'||v.status==='confirmed';
+  const state=v.status==='done'?'Done':v.status==='skipped'?'Skipped':isNext?'Next stop':`Stop ${visitNumber(v)} of ${drivingVisits(v.date).length}`;
+  const meta=[], li=legInfoFor(v), eta=open&&v.date===todayStr()?computeEtas(v.date).etas[v.id]:null;
+  if(!v.coords) meta.push('Not on the map, check the address');
+  if(eta) meta.push('Arrive ~'+fmtClock(eta));
+  if(li) meta.push(`${li.miles.toFixed(1)} mi from ${li.fromBase?'home':'last stop'}`);
+  if(v.status==='confirmed') meta.push('Confirmed');
+  const step=(d,l,c)=>`<button class="mc-step" data-action="step" data-dir="${d}" aria-label="${l}"${stops[i+d]?'':' disabled'}>${c}</button>`;
+  return `<div class="mc-head">${step(-1,'Previous stop','‹')}<span class="mc-when">${state}, ${clock12(v.time).join(' ')}</span>${step(1,'Next stop','›')}</div>
+    <div class="mc-body" data-action="more" data-id="${v.id}">
+      <div class="mc-name">${escAttr(v.name)}</div>
+      <div class="mc-addr">${escAttr(v.addr)}</div>
+      ${meta.length?`<div class="mc-meta">${meta.join(' · ')}</div>`:''}
+      ${v.notes?`<div class="mc-note">${ico('note')}<span>${escAttr(v.notes)}</span></div>`:''}
+    </div>
+    ${v.needsDetails?`<div class="mc-note" data-action="edit" data-id="${v.id}" role="button">${ico('edit')}<span>Tap to add the missing details</span></div>`:''}
+    <div class="mc-actions">
+      <button class="mc-btn go" data-action="nav" data-id="${v.id}">${ico('nav')}Navigate</button>
+      ${v.status==='skipped'
+        ?`<button class="mc-btn" data-action="skip" data-id="${v.id}">${ico('undo')}Unskip</button>`
+        :`<button class="mc-btn" data-action="done" data-id="${v.id}">${v.status==='done'?ico('undo')+'Not done':ico('check')+'Done'}</button>`}
+      <button class="mc-btn more" data-action="more" data-id="${v.id}" aria-label="More actions">⋯</button>
+    </div>`;
+}
+// Draws the card and returns its stop. The map follows when the card moves on.
+function renderMapCard(){
+  const el=document.getElementById('map-card'), v=mapCardStop();
+  const day=routeVisits(listSelectedDate);
+  const h=el.offsetHeight;
+  el.innerHTML=v?mapCardHtml(v)
+    :`<div class="mc-empty">${day.some(x=>x.status==='done')?'All done for this day':day.length?'Every visit is skipped':'No visits this day'}</div>`;
+  if(el.offsetHeight!==h) leafletMap.invalidateSize({pan:false});
+  const id=v?v.id:null;
+  if(id!==mapCardShown){
+    mapCardShown=id;
+    if(v&&v.coords&&!mapNeedsFit) leafletMap.panTo([v.coords.lat,v.coords.lng]);
+  }
+  return v;
+}
+function selectMapStop(id){
+  const v=visits.find(x=>x.id===id); if(!v) return;
+  mapPick={id,status:v.status};
+  updateMapMarkers();
+}
+function stepMapStop(dir){
+  const cur=mapCardStop(); if(!cur) return;
+  const stops=mapCardStops(cur), to=stops[stops.findIndex(x=>x.id===cur.id)+dir];
+  if(to) selectMapStop(to.id);
+}
+
+// ─── MAP: WHERE SHE IS ────────────────────────────────────────────────────────
+// Followed only while the Map tab is on screen, held in memory, never sent or saved.
+let mapWatchId=null, mapMe=null, mapMeMarker=null;
+function startMapWatch(){
+  if(mapWatchId!=null||currentView!=='map'||document.visibilityState==='hidden'||!geoAvailable()) return;
+  try{ mapWatchId=geoWatch(onMapPos,{enableHighAccuracy:true,maximumAge:15000,timeout:20000}); }catch(e){}
+  // The app's bridge answers with a promise that fails when permission is denied
+  if(mapWatchId&&mapWatchId.catch) mapWatchId.catch(()=>{});
+}
+function stopMapWatch(){
+  if(mapWatchId==null) return;
+  try{ geoStop(mapWatchId); }catch(e){}
+  mapWatchId=null;
+}
+function onMapPos(pos){
+  mapMe=[pos.coords.latitude,pos.coords.longitude];
+  if(!leafletMap) return;
+  if(mapMeMarker) mapMeMarker.setLatLng(mapMe);
+  else mapMeMarker=L.marker(mapMe,{icon:L.divIcon({html:'<div class="me-dot"></div>',className:'',iconSize:[16,16],iconAnchor:[8,8]}),interactive:false,zIndexOffset:1100}).addTo(leafletMap);
+}
+function mapLocate(){
+  const go=()=>{ if(leafletMap) leafletMap.setView(mapMe,Math.max(leafletMap.getZoom(),14)); };
+  const no=()=>showToast('Location is off. Turn it on for Roundly in your phone settings');
+  if(!geoAvailable()){ no(); return; }
+  if(mapMe) go();
+  geoNow(pos=>{ const first=!mapMe; onMapPos(pos); if(first) go(); stopMapWatch(); startMapWatch(); },
+    ()=>{ if(!mapMe) no(); },{enableHighAccuracy:true,maximumAge:15000,timeout:15000});
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') stopMapWatch(); else startMapWatch(); });
+
+// ─── MAP: MENUS ───────────────────────────────────────────────────────────────
+function openChoiceSheet(title,items){ // items: [label html, what it does]
+  closeVisitMenu();
+  const wrap=document.createElement('div');
+  wrap.id='vm-backdrop';wrap.className='qt-backdrop';
+  wrap.innerHTML=`<div class="qt-sheet" role="dialog" aria-label="${title}">
+    <div class="qt-head"><div class="qt-name">${title}</div></div>
+    ${items.map((it,i)=>`<button class="qt-item" data-pick="${i}">${it[0]}</button>`).join('')}
+    <button class="qt-item qt-cancel" data-pick="cancel">Cancel</button>
+  </div>`;
+  document.body.appendChild(wrap);
+  wrap.addEventListener('click',e=>{
+    const b=e.target.closest('[data-pick]');
+    if(!b&&e.target!==wrap) return;
+    closeVisitMenu();
+    const it=b&&items[b.getAttribute('data-pick')];
+    if(it) it[1]();
+  });
+}
+function openMapStyleMenu(){
+  openChoiceSheet('Map style',[['street','Roads'],['satellite','Satellite'],['hybrid','Satellite with roads']]
+    .map(([k,l])=>[(currentLayer===k?'✓ ':'')+l,()=>setLayer(k)]));
+}
+function openMapMenu(){
+  openChoiceSheet('Route',[
+    [ico('route','in')+'Optimize route',optimizeRoute],
+    [ico('nav','in')+'Open whole route in Google Maps',openFullRoute],
+    [ico('sort','in')+(visitNumDir==='asc'?'Number pins latest first':'Number pins earliest first'),toggleVisitNumDir],
+  ]);
 }
 
 // ─── LABS: Atrium lab drop-off sites ─────────────────────────────────────────
@@ -4992,7 +5121,7 @@ function labsSetTiles(){
   labsMap.getContainer().classList.toggle('dark-tiles',currentLayer==='street'&&isDarkTheme());
   labsTile=L.tileLayer(cfg.url,{attribution:cfg.attr,maxZoom:19}).addTo(labsMap);
   if(currentLayer==='hybrid'&&cfg.labels)
-    labsLabel=L.tileLayer(cfg.labels,{attribution:'',maxZoom:19,opacity:0.85}).addTo(labsMap);
+    labsLabel=overlayTiles(cfg.labels).addTo(labsMap);
 }
 function initOrRefreshLabs(){
   if(!labsMap){
